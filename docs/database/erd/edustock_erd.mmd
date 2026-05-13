@@ -1,0 +1,117 @@
+erDiagram
+    users ||--o{ role_user : has
+    roles ||--o{ role_user : assigned
+    roles ||--o{ permission_role : grants
+    permissions ||--o{ permission_role : included
+    users ||--o{ user_sessions : owns
+    users ||--o{ login_logs : creates
+    users ||--o{ audit_logs : performs
+    users ||--o{ notifications : receives
+    users ||--o{ notification_preferences : configures
+
+    categories ||--o{ items : groups
+    locations ||--o{ items : stores
+    items ||--o{ item_images : has
+    items ||--o{ stock_movements : records
+    users ||--o{ stock_movements : performs
+
+    users ||--o{ borrow_requests : borrows
+    users ||--o{ borrow_requests : approves
+    borrow_requests ||--o{ borrow_request_items : contains
+    items ||--o{ borrow_request_items : requested
+    borrow_request_items ||--o{ return_records : returns
+    users ||--o{ return_records : receives
+
+    users ||--o{ generated_reports : creates
+    users ||--o{ saved_report_configs : saves
+    users ||--o{ report_schedules : schedules
+    users ||--o{ export_logs : exports
+    users ||--o{ import_batches : imports
+
+    backup_destinations ||--o{ backups : stores
+    users ||--o{ backups : starts
+
+    users {
+        bigint id PK
+        string name
+        string email
+        string username
+        string status
+        string primary_role_code
+        boolean mfa_enabled
+        timestamp locked_until
+    }
+    roles {
+        bigint id PK
+        string name
+        string code
+    }
+    permissions {
+        bigint id PK
+        string name
+        string module
+    }
+    items {
+        bigint id PK
+        bigint category_id FK
+        bigint location_id FK
+        string asset_code
+        string name
+        integer quantity_total
+        integer quantity_available
+        integer low_stock_threshold
+        string condition_status
+        string availability_status
+    }
+    borrow_requests {
+        bigint id PK
+        string request_no
+        bigint borrower_id FK
+        bigint approved_by FK
+        string status
+        date requested_at
+        date due_date
+    }
+    borrow_request_items {
+        bigint id PK
+        bigint borrow_request_id FK
+        bigint item_id FK
+        integer quantity_requested
+        integer quantity_released
+    }
+    return_records {
+        bigint id PK
+        bigint borrow_request_item_id FK
+        bigint received_by FK
+        integer quantity_returned
+        string return_condition
+    }
+    audit_logs {
+        bigint id PK
+        bigint user_id FK
+        string module
+        string action
+        string severity
+        inet ip_address
+    }
+    notifications {
+        bigint id PK
+        bigint user_id FK
+        string type
+        string title
+        timestamp read_at
+    }
+    backups {
+        bigint id PK
+        bigint created_by FK
+        string backup_type
+        string status
+        string file_path
+        string checksum_sha256
+    }
+    settings {
+        bigint id PK
+        string group
+        string key
+        text value
+    }

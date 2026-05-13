@@ -1,0 +1,15 @@
+flowchart LR
+    Browser["Browser\nBlade UI, AJAX, SSE"] --> Routes["Laravel Routes\nweb.php, auth.php"]
+    Routes --> Middleware["Middleware\nAuth, MFA, Active User, Role, Permission, Session, Security Headers"]
+    Middleware --> Controllers["Controllers\nAdmin, Inventory, Borrowing, Reports, Notifications, Settings, Backups"]
+    Controllers --> Requests["Form Requests\nAuthorization and Validation"]
+    Requests --> Services["Services\nAudit, Auth Security, Inventory, Borrowing, Notifications, Dashboard, Backup, Settings"]
+    Services --> Models["Eloquent Models"]
+    Models --> Postgres["PostgreSQL\nEduStock Database"]
+    Services --> Queue["Queue and Scheduler\nReports, Mail, Backups, Warnings"]
+    Services --> Storage["Protected Storage\nUploads, Backups, Exports, PDFs"]
+    Services --> Mail["Mail/Log Delivery\nOTP, Alerts, Reports"]
+    Services --> Audit["Audit and Access Logs"]
+    Services --> Notify["Notifications\nBell, Preferences, SSE, Simulated SMS"]
+    Controllers --> Views["Blade Views\nDashboards, Tables, Forms, Reports"]
+    Views --> Browser

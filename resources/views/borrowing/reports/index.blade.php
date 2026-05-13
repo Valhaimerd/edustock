@@ -1,0 +1,46 @@
+<x-app-layout>
+    <x-slot name="header">
+        <div>
+            <x-breadcrumbs :items="[$title => null]" />
+            <h1 class="text-2xl font-semibold text-slate-950">{{ $title }}</h1>
+        </div>
+    </x-slot>
+
+    <form method="GET" class="mb-4 grid gap-3 rounded-lg border border-slate-200 bg-white p-4 md:grid-cols-4">
+        <x-text-input name="search" value="{{ request('search') }}" placeholder="Search records" />
+        <select name="status" class="rounded-md border-slate-300 text-sm">
+            <option value="">All statuses</option>
+            @foreach ($statuses as $status)
+                <option value="{{ $status }}" @selected(request('status') === $status)>{{ str_replace('_', ' ', ucfirst($status)) }}</option>
+            @endforeach
+        </select>
+        <x-text-input name="date_from" type="date" value="{{ request('date_from') }}" />
+        <x-text-input name="date_to" type="date" value="{{ request('date_to') }}" />
+        <button class="rounded-md border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Apply filters</button>
+    </form>
+
+    <div class="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+        <table class="min-w-full divide-y divide-slate-200 text-sm">
+            <thead class="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500">
+                <tr><th class="px-4 py-3">Request</th><th class="px-4 py-3">Borrower</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Items</th><th class="px-4 py-3">Due</th><th class="px-4 py-3 text-right">Action</th></tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+                @forelse ($borrowRequests as $borrowRequest)
+                    @php $tone = match ($borrowRequest->status) { 'approved', 'returned' => 'success', 'pending', 'released', 'partially_returned' => 'warning', 'rejected', 'cancelled', 'damaged', 'lost', 'overdue' => 'danger', default => 'neutral' }; @endphp
+                    <tr>
+                        <td class="px-4 py-3 font-medium text-slate-900">{{ $borrowRequest->request_no }}</td>
+                        <td class="px-4 py-3">{{ $borrowRequest->borrower?->name }}</td>
+                        <td class="px-4 py-3"><x-status-badge :label="str_replace('_', ' ', ucfirst($borrowRequest->status))" :tone="$tone" /></td>
+                        <td class="px-4 py-3">{{ $borrowRequest->items->count() }}</td>
+                        <td class="px-4 py-3">{{ $borrowRequest->due_date->format('Y-m-d') }}</td>
+                        <td class="px-4 py-3 text-right"><a href="{{ route('staff.borrow-requests.show', $borrowRequest) }}" class="font-medium text-emerald-700">View</a></td>
+                    </tr>
+                @empty
+                    <tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">No records match the filters.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+
+    <div class="mt-4">{{ $borrowRequests->links() }}</div>
+</x-app-layout>
