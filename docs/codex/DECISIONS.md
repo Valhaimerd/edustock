@@ -217,3 +217,110 @@ The project needs visible email proof for MFA, password reset, alerts, backup no
 - If mail fails, run `php artisan optimize:clear` and verify `MAIL_*` settings.
 - If Gmail rejects login, regenerate the app password.
 - Admins can use `/admin/test-mail` or `php artisan edustock:mail-test` for SMTP verification.
+
+## DEC-015: Global MFA Setting Extends Existing MFA Rules
+
+- Date: 2026-05-13
+- Decision: The `security.mfa_enforced` setting globally requires MFA for all users when enabled, while admin accounts and users with `mfa_enabled` remain MFA-required even when the global setting is disabled.
+
+### Rationale
+
+The security settings screen already exposes MFA enforcement, and the final defense needs the setting to control real login behavior.
+
+### Consequences
+
+- Admin MFA remains required by default.
+- Borrower, staff, and auditor accounts are only globally forced through OTP when `security.mfa_enforced` is true or their user-level MFA flag is enabled.
+- Tests use `Mail::fake()` and never expose OTP values or SMTP credentials.
+
+## DEC-016: User Bulk Import/Export Uses CSV For Final Demo
+
+- Date: 2026-05-13
+- Decision: Admin user import/export is implemented as CSV with template, preview, duplicate detection, commit counts, error report, and audit/export logs.
+
+### Rationale
+
+CSV is sufficient for the documented minimum, avoids introducing another import surface, and matches the existing inventory import pattern.
+
+### Consequences
+
+- Exported user CSV excludes passwords, remember tokens, reset tokens, and mail secrets.
+- Imported users receive random strong temporary passwords and password reset workflow.
+- Duplicate email/username detection runs during preview and is checked again at commit time.
+
+## DEC-017: Sensitive Destructive Actions Require Current Password
+
+- Date: 2026-05-13
+- Decision: Prioritized destructive or security-sensitive actions require current-password re-entry through a shared `SensitiveActionService`.
+
+### Rationale
+
+The security specification requires password re-entry for deletion/bulk warning flows, and a shared service keeps checks and warning audit logs consistent.
+
+### Consequences
+
+- Item soft delete, bulk item soft delete, user status/suspension, and force logout require the actor's current password.
+- Wrong passwords are rejected with validation errors and warning audit logs.
+- Entered passwords are never logged.
+
+## DEC-018: Email Evidence Uses Single-Recipient Commands
+
+- Date: 2026-05-13
+- Decision: EduStock email evidence uses explicit single-recipient commands/routes for test mail, warning alerts, critical alerts, report PDFs, and backup notices.
+
+### Rationale
+
+The defense needs real inbox proof, but the Gmail App Password must remain private and mass mail should be avoided.
+
+### Consequences
+
+- `php artisan edustock:mail-test recipient@example.com` sends one test message.
+- `php artisan edustock:alerts:test-email recipient@example.com --type=warning|critical` sends one alert proof message.
+- Report PDF email actions validate one recipient from the UI; scheduled report delivery uses configured schedule recipients.
+- Tests use `Mail::fake()` and do not expose OTPs or SMTP credentials.
+
+## DEC-019: Fixed Reports Remain Canonical For Batch 2
+
+- Date: 2026-05-13
+- Decision: EduStock keeps the six fixed whitelisted report types as the canonical report builder for Batch 2 and adds scheduled delivery plus direct PDF email.
+
+### Rationale
+
+The fixed report paths are already tested and safe. A dynamic custom builder would require a larger query/field-selection UI and increases risk late in the submission cycle.
+
+### Consequences
+
+- `php artisan edustock:reports:send-scheduled` processes due schedules and emails generated PDFs.
+- The report preview screen includes a direct Email PDF action.
+- Dynamic custom report builder remains optional deferred polish.
+- Excel inventory import remains deferred; CSV stays the completed demo import path.
+
+## DEC-020: Backup Destination Status Is Evidence-Oriented Unless Real Storage Is Configured
+
+- Date: 2026-05-13
+- Decision: Backup destinations expose status values `local`, `email`, `cloud_configured_demo`, and `external_drive_demo`.
+
+### Rationale
+
+Local protected storage is the real implemented destination. Cloud/external credentials were not provided, so demo statuses must be honest evidence labels rather than claims of real upload.
+
+### Consequences
+
+- Backup records include destination status metadata.
+- Backup settings show database, file, and full-system schedule controls for screenshots.
+- `cloud_configured_demo` and `external_drive_demo` are documentation/demo states until a real provider is configured.
+- `php artisan edustock:backup database --notify` is accepted for demo-script compatibility.
+
+## DEC-021: API Key Management Is Not Applicable To Current Web Scope
+
+- Date: 2026-05-13
+- Decision: No new API key management UI or secret storage is added because the current application is a session-based Laravel web app without a live public API/token surface.
+
+### Rationale
+
+Adding API keys without a real API consumer would create unnecessary secret-management surface.
+
+### Consequences
+
+- Existing admin-only API rate-limit/docs settings remain.
+- API key management is documented as not applicable unless a future API/token feature is added.

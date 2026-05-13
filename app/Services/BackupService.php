@@ -40,6 +40,7 @@ class BackupService
                 'trigger' => $trigger,
                 'retention_days' => $this->retentionDays(),
                 'external_destination' => $this->externalDestinationLabel(),
+                'destination_status' => $this->destinationStatus(),
             ],
         ]);
 
@@ -368,7 +369,19 @@ class BackupService
 
     private function destinationLabel(): string
     {
-        return $this->settingsService->string('backup', 'destination', 'local protected storage');
+        return match ($this->destinationStatus()) {
+            'email' => 'local protected storage + email notification',
+            'cloud_configured_demo' => 'cloud-configured demo destination',
+            'external_drive_demo' => 'external-drive demo destination',
+            default => $this->settingsService->string('backup', 'destination', 'local protected storage'),
+        };
+    }
+
+    private function destinationStatus(): string
+    {
+        $status = $this->settingsService->string('backup', 'destination_status', 'local');
+
+        return in_array($status, ['local', 'email', 'cloud_configured_demo', 'external_drive_demo'], true) ? $status : 'local';
     }
 
     private function externalDestinationLabel(): string

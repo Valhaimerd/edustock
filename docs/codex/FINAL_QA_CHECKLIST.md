@@ -2,25 +2,58 @@
 
 Use this checklist during final manual QA, screenshot capture, and defense rehearsal. Mark each item with pass/fail evidence and screenshot or file proof where applicable.
 
-| Area | Required Criteria | Evidence |
-| --- | --- | --- |
-| User role management | Admin, Inventory Staff, Borrower/User, and Auditor/Viewer accounts exist; permissions are backend-enforced; inactive/suspended users are blocked; admin can create, edit, assign roles, suspend, view sessions, and force logout. | Role matrix, user management screenshots, 403 proof, test results. |
-| Authentication | Login works with email/username; invalid login is generic; MFA appears for privileged accounts; lockout occurs after repeated failures; password policy rejects weak passwords; logout blocks back-button access. | Login, MFA, failed login, lockout, and password validation screenshots. |
-| Audit logging | Auth, user, inventory, borrowing, return, backup, settings, denied access, and security events are recorded with actor, module, action, IP/device metadata, old/new values where applicable. | Audit log viewer and filtered detail screenshots. |
-| Dashboard | Role-specific cards, quick actions, recent activity, system health, and date-filtered data load correctly. | Admin, staff, borrower, auditor dashboard screenshots. |
-| Real-time notifications | Bell count, notification center, mark-read/delete, preferences, SSE route, email/log delivery, and simulated SMS evidence for critical alerts are available. | Bell, center, preferences, SSE/route evidence, delivery logs. |
-| Warning system | Failed-login/CAPTCHA warning, low-stock warning, storage warning command, deletion/bulk warnings, session timeout, and maintenance warning are represented. | Warning screenshots, command output, notification rows. |
-| Backup system | Admin-only backup page, manual backup, status, checksum/size, retention, cleanup, and failure handling are visible or testable. | Backup page, backup record, checksum, cleanup command proof. |
-| Import/export | Export current inventory/log views; document import template/preview expectations and package support for Excel/CSV workflows. | Export file proof, route docs, limitations if full import UI is deferred. |
-| Reporting | Report route loads for admin/staff/auditor as permitted; report categories, filters, exports, scheduled/favorite expectations are documented. | Report center screenshot and route docs. |
-| PDF generation | PDF package is installed; final demo should include one generated PDF or clearly documented placeholder if no sample is generated. | PDF file/screenshot or known limitation note. |
-| CRUD with notifications | Inventory and borrowing create/update/workflow actions produce database effects, feedback, audit logs, and notifications where required. | Item create, request approval, return processing screenshots. |
-| Validation and UX | Required fields, email/password/date/number/file validation, inline errors, confirmation modals, loading states, empty states, breadcrumbs, and responsive layouts are checked. | Form validation and mobile screenshots. |
-| Advanced data controls | Tables expose pagination, search, filters, sorting, bulk actions, column visibility/current-view export where implemented; deferred controls are documented. | Table screenshots and export proof. |
-| Advanced user management | Admin user CRUD, role assignment, status management, login history, force logout, impersonation, and activity data are checked. | User detail, sessions, role screens, impersonation banner. |
-| Site settings | Branding, email, security, backup, notifications, maintenance, and API settings are admin-only and sanitized. | Settings and maintenance screenshots. |
-| Security/performance | Rate limiting, ORM use, CSRF, XSS escaping/sanitization, secure upload validation, password hashing, security headers, and page-load sanity are checked. | Tests, browser devtools/header proof, validation proof. |
-| UI/UX | Desktop, tablet/mobile responsive views are professional, readable, accessible, and consistent. | Screenshot checklist completion. |
-| Documentation/deployment | README, ERD, SQL dump, API routes, architecture overview, screenshots, known limitations, demo accounts, and deliverables checklist are complete. | `docs/submissions/` folder and final README. |
+Do not include `.env`, Gmail App Passwords, SMTP secrets, OTP values, database passwords, or private inbox settings in screenshots, PDFs, slides, docs, or copied terminal output.
 
-Final sign-off requires all high-risk access-control, migration, build, and test checks to pass before defense.
+## Functional Testing
+
+| Area | Required Criteria | Evidence | Result |
+| --- | --- | --- | --- |
+| Authentication | Login by email/username, logout, MFA for admin, password reset, lockout/CAPTCHA threshold, suspended-login denial. | Auth tests, login/MFA/lockout screenshots. | Pending manual sign-off |
+| RBAC | Admin, Staff, Borrower, and Auditor permissions are enforced; borrower cannot access admin pages. | Role/user screenshots, 403 screenshot, test results. | Pending manual sign-off |
+| User management | Admin can create/edit users, assign roles, suspend users, view sessions, force logout, import/export users. | User management screenshots and CSV proof. | Pending manual sign-off |
+| Inventory | Item CRUD, validation, images, stock movements, low-stock warnings, import/export, delete password re-entry. | Inventory screenshots and tests. | Pending manual sign-off |
+| Borrowing and returns | Request, approve, reject, release, cancel, return, overdue, damaged, and lost flows work. | Borrowing/return screenshots and seeded examples. | Pending manual sign-off |
+| Notifications | Bell badge, notification center, mark-read/delete, SSE route, polling fallback, warning/critical email proof. | Notification screenshots, SSE proof, email evidence. | Pending manual sign-off |
+| Reports | Report previews, CSV/Excel/PDF export, Email PDF, favorites, scheduled report email command. | Report center screenshots and generated files. | Pending manual sign-off |
+| Backups | Backup page, file/database/full backup commands, verify command, retention, destination evidence, email proof. | Backup page/screenshots and command output. | Pending manual sign-off |
+
+## Security Testing
+
+| Area | Required Criteria | Evidence | Result |
+| --- | --- | --- | --- |
+| Input validation | Required fields, dates, quantities, file uploads, CSV rows, email addresses, and passwords validate server-side. | Tests and validation screenshots. | Pending manual sign-off |
+| Audit logging | Auth, user, inventory, borrowing, return, backup, settings, access denial, and alerts create audit records. | Audit viewer screenshots and tests. | Pending manual sign-off |
+| Headers and rate limiting | X-Frame-Options, X-Content-Type-Options, Referrer-Policy, CSP, HSTS under HTTPS, route throttling. | Tests and browser DevTools proof. | Pending manual sign-off |
+| Secret safety | Passwords, OTPs, tokens, app passwords, and DB credentials are not logged, documented, screenshotted, or committed. | Manual review and redaction tests. | Pending manual sign-off |
+
+## UI/UX Testing
+
+| Area | Required Criteria | Evidence | Result |
+| --- | --- | --- | --- |
+| Desktop workflow | Admin, Staff, Borrower, and Auditor workflows are readable and complete. | Screenshot checklist. | Pending manual sign-off |
+| Mobile/responsive | Common mobile width is usable without overlapping text or broken controls. | Responsive screenshots. | Pending manual sign-off |
+| Data controls | Search, filters, pagination, column visibility, export, and bulk controls work where implemented. | Table screenshots. | Pending manual sign-off |
+| Feedback states | Validation errors, loading states, empty states, modals, and success messages are visible. | Form and modal screenshots. | Pending manual sign-off |
+
+## Documentation And Submission
+
+| Area | Required Criteria | Evidence | Result |
+| --- | --- | --- | --- |
+| README | Setup, PostgreSQL, test accounts, mail safety, scheduler, storage link, SQL dump, live URL placeholder. | README review. | Pending manual sign-off |
+| SQL dump | `docs/database/sql-dumps/edustock.sql` exists and is non-empty, or manual tooling blocker is documented. | Dump file or SQL dump README. | Pending |
+| Screenshots | Final screenshots captured and stored under `screenshots/` and `docs/screenshots/`. | Screenshot folders. | Pending human capture |
+| User manual | `docs/user-manual.pdf` created from actual screenshots. | PDF file. | Pending human capture |
+| Presentation | 10-slide deck or outline exists with screenshot placeholders/notes. | `presentation/` artifact. | Outline ready |
+| Diagrams | ERD and architecture diagram source exists; PNGs exported or rendering guide added. | Mermaid files, PNGs, or guide. | Guide ready |
+| Live demo URL | Deployed URL added when available. | README/submission form. | Pending deployment |
+
+## Final Approval
+
+- Functional testing approved by: ______________________________
+- Security testing approved by: ________________________________
+- UI/UX testing approved by: ___________________________________
+- Documentation checked by: ____________________________________
+- Demo rehearsed by: ___________________________________________
+- Final approval by: ___________________________________________
+- Date: ________________________________________________________
+- Signature: ___________________________________________________

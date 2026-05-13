@@ -45,19 +45,7 @@
             </div>
         </section>
 
-        <section class="rounded-lg border border-slate-200 bg-white p-6">
-            <h2 class="text-lg font-semibold text-slate-950">Audit Trail</h2>
-            <div class="mt-4 space-y-3 text-sm">
-                @forelse ($auditLogs as $log)
-                    <div class="rounded-md border border-slate-200 p-3">
-                        <div class="font-medium text-slate-900">{{ str_replace('_', ' ', ucfirst($log->action)) }}</div>
-                        <div class="text-xs text-slate-500">{{ $log->created_at->format('Y-m-d H:i') }}</div>
-                    </div>
-                @empty
-                    <div class="text-slate-500">No audit entries yet.</div>
-                @endforelse
-            </div>
-        </section>
+        <x-audit-trail-panel :logs="$auditLogs" />
     </div>
 
     <section class="mt-6 rounded-lg border border-slate-200 bg-white p-6">

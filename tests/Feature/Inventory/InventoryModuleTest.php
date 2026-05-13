@@ -64,7 +64,7 @@ class InventoryModuleTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'item_updated']);
 
         $this->actingAsReady($this->admin)
-            ->delete(route('inventory.items.destroy', $item))
+            ->delete(route('inventory.items.destroy', $item), ['current_password' => 'Password123!'])
             ->assertRedirect();
 
         $this->assertSoftDeleted($item);
@@ -175,6 +175,25 @@ class InventoryModuleTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'item_image_uploaded']);
     }
 
+    public function test_item_detail_displays_reusable_audit_trail_panel(): void
+    {
+        $item = Item::create($this->rawItem(['asset_code' => 'AUDIT-PANEL-001']));
+        AuditLog::create([
+            'user_id' => $this->admin->id,
+            'module' => 'inventory',
+            'action' => 'item_updated',
+            'auditable_type' => Item::class,
+            'auditable_id' => $item->id,
+            'severity' => AuditLog::SEVERITY_INFO,
+        ]);
+
+        $this->actingAsReady($this->admin)
+            ->get(route('inventory.items.show', $item))
+            ->assertOk()
+            ->assertSee('Audit Trail')
+            ->assertSee('Item updated');
+    }
+
     public function test_trash_restore_and_export_work_for_admin(): void
     {
         $item = Item::create($this->rawItem(['asset_code' => 'TR-001']));
@@ -191,6 +210,28 @@ class InventoryModuleTest extends TestCase
             ->assertHeader('content-type', 'text/csv; charset=UTF-8');
 
         $this->assertSame(1, ExportLog::where('module', 'inventory')->count());
+    }
+
+    public function test_sensitive_inventory_deletes_require_current_password(): void
+    {
+        $item = Item::create($this->rawItem(['asset_code' => 'PWD-001']));
+
+        $this->actingAsReady($this->admin)
+            ->delete(route('inventory.items.destroy', $item), ['current_password' => 'wrong-password'])
+            ->assertSessionHasErrors('current_password');
+
+        $this->assertNotSoftDeleted($item->fresh());
+        $this->assertDatabaseHas('audit_logs', ['action' => 'sensitive_action_password_failed']);
+
+        $this->actingAsReady($this->admin)
+            ->post(route('inventory.items.bulk'), [
+                'action' => 'soft_delete',
+                'item_ids' => [$item->id],
+                'current_password' => 'Password123!',
+            ])
+            ->assertRedirect();
+
+        $this->assertSoftDeleted($item->fresh());
     }
 
     public function test_category_and_location_crud_and_restore(): void

@@ -143,7 +143,7 @@ class FinalDemoReadinessTest extends TestCase
     public function test_07_admin_can_suspend_user(): void
     {
         $this->actingAsReady($this->admin)
-            ->patch(route('admin.users.status.update', $this->borrower), ['status' => User::STATUS_SUSPENDED])
+            ->patch(route('admin.users.status.update', $this->borrower), ['status' => User::STATUS_SUSPENDED, 'current_password' => 'Password123!'])
             ->assertRedirect();
 
         $this->assertSame(User::STATUS_SUSPENDED, $this->borrower->fresh()->status);

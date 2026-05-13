@@ -24,22 +24,14 @@
             </dl>
 
             <div class="mt-6 flex flex-wrap gap-3">
-                <form method="POST" action="{{ route('admin.users.status.update', $user) }}" onsubmit="return confirm('Change this user status?')">
-                    @csrf
-                    @method('PATCH')
-                    <input type="hidden" name="status" value="{{ $user->status === 'active' ? 'suspended' : 'active' }}">
-                    <button class="rounded-md border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
-                        {{ $user->status === 'active' ? 'Suspend' : 'Reactivate' }}
-                    </button>
-                </form>
+                <button type="button" x-data x-on:click="$dispatch('open-modal', 'change-user-status')" class="rounded-md border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                    {{ $user->status === 'active' ? 'Suspend' : 'Reactivate' }}
+                </button>
                 <form method="POST" action="{{ route('admin.users.password-reset', $user) }}">
                     @csrf
                     <button class="rounded-md border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Send password setup</button>
                 </form>
-                <form method="POST" action="{{ route('admin.users.force-logout', $user) }}" onsubmit="return confirm('Force logout all active sessions for this user?')">
-                    @csrf
-                    <button class="rounded-md border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50">Force logout</button>
-                </form>
+                <button type="button" x-data x-on:click="$dispatch('open-modal', 'force-logout-user')" class="rounded-md border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50">Force logout</button>
                 <form method="POST" action="{{ route('admin.users.impersonate', $user) }}" onsubmit="return confirm('Start impersonating this user?')">
                     @csrf
                     <button class="rounded-md border border-amber-200 px-4 py-2 text-sm font-semibold text-amber-700 hover:bg-amber-50">Impersonate</button>
@@ -97,4 +89,38 @@
             </div>
         </section>
     </div>
+
+    <x-audit-trail-panel :logs="$auditLogs" class="mt-6" />
+
+    <x-confirm-modal name="change-user-status" title="Change user status" description="This changes login access for the selected user and requires your current password.">
+        <form method="POST" action="{{ route('admin.users.status.update', $user) }}" class="space-y-4 text-left">
+            @csrf
+            @method('PATCH')
+            <input type="hidden" name="status" value="{{ $user->status === 'active' ? 'suspended' : 'active' }}">
+            <div class="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                {{ $user->name }} will be changed from {{ $user->status }} to {{ $user->status === 'active' ? 'suspended' : 'active' }}.
+            </div>
+            <label class="block text-sm font-medium text-slate-700">
+                Current password
+                <input type="password" name="current_password" required autocomplete="current-password" class="mt-1 w-full rounded-md border-slate-300 text-sm shadow-sm focus:border-emerald-500 focus:ring-emerald-500">
+            </label>
+            <x-input-error :messages="$errors->get('current_password')" />
+            <x-primary-button>Confirm status change</x-primary-button>
+        </form>
+    </x-confirm-modal>
+
+    <x-confirm-modal name="force-logout-user" title="Force logout user" description="This marks active sessions for logout and requires your current password.">
+        <form method="POST" action="{{ route('admin.users.force-logout', $user) }}" class="space-y-4 text-left">
+            @csrf
+            <div class="rounded-md border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900">
+                Active/recent sessions shown on this page: {{ $user->userSessions->count() }}.
+            </div>
+            <label class="block text-sm font-medium text-slate-700">
+                Current password
+                <input type="password" name="current_password" required autocomplete="current-password" class="mt-1 w-full rounded-md border-slate-300 text-sm shadow-sm focus:border-emerald-500 focus:ring-emerald-500">
+            </label>
+            <x-input-error :messages="$errors->get('current_password')" />
+            <x-danger-button>Force logout</x-danger-button>
+        </form>
+    </x-confirm-modal>
 </x-app-layout>

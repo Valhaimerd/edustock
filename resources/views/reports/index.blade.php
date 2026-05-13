@@ -12,7 +12,7 @@
     <div class="space-y-6">
         <div class="grid gap-4 lg:grid-cols-2">
             @foreach ($reportTypes as $type => $definition)
-                <form method="GET" action="{{ route('reports.preview', $type) }}" class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+                <form method="GET" action="{{ route('reports.preview', $type) }}" class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm" data-enhanced-form>
                     <div class="flex items-start justify-between gap-3">
                         <div>
                             <h2 class="font-semibold text-slate-950">{{ $definition['label'] }}</h2>
@@ -58,6 +58,14 @@
                             <a href="{{ route('reports.export.csv', [$result['type']] + request()->query()) }}" class="rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">CSV</a>
                             <a href="{{ route('reports.export.excel', [$result['type']] + request()->query()) }}" class="rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Excel</a>
                             <a href="{{ route('reports.download.pdf', [$result['type']] + request()->query()) }}" class="rounded-md bg-slate-900 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-800">PDF</a>
+                            <form method="POST" action="{{ route('reports.email.pdf', $result['type']) }}" class="flex flex-wrap items-center gap-2" data-enhanced-form>
+                                @csrf
+                                @foreach ($result['filters'] as $key => $value)
+                                    <input type="hidden" name="filters[{{ $key }}]" value="{{ $value }}">
+                                @endforeach
+                                <input name="recipient_email" type="email" value="{{ Auth::user()->email }}" class="w-56 rounded-md border-slate-300 text-sm" aria-label="Report PDF email recipient">
+                                <button class="rounded-md border border-emerald-300 px-3 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-50">Email PDF</button>
+                            </form>
                         </div>
                     </div>
                     <dl class="mt-4 grid gap-3 sm:grid-cols-3">
@@ -97,7 +105,7 @@
 
                 <div class="grid gap-4 border-t border-slate-200 p-5 lg:grid-cols-2">
                     @if (Auth::user()->hasPermission('reports.favorite'))
-                        <form method="POST" action="{{ route('reports.favorites.store') }}" class="rounded-md border border-slate-200 p-4">
+                        <form method="POST" action="{{ route('reports.favorites.store') }}" class="rounded-md border border-slate-200 p-4" data-enhanced-form data-unsaved-check>
                             @csrf
                             <input type="hidden" name="report_type" value="{{ $result['type'] }}">
                             @foreach ($result['filters'] as $key => $value)
@@ -112,7 +120,7 @@
                     @endif
 
                     @if (Auth::user()->hasPermission('reports.schedule'))
-                        <form method="POST" action="{{ route('reports.schedules.store') }}" class="rounded-md border border-slate-200 p-4">
+                        <form method="POST" action="{{ route('reports.schedules.store') }}" class="rounded-md border border-slate-200 p-4" data-enhanced-form data-unsaved-check>
                             @csrf
                             <input type="hidden" name="report_type" value="{{ $result['type'] }}">
                             @foreach ($result['filters'] as $key => $value)

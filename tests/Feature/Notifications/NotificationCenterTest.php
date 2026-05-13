@@ -62,6 +62,18 @@ class NotificationCenterTest extends TestCase
         $this->assertDatabaseMissing('notifications', ['id' => $own->id]);
     }
 
+    public function test_topbar_notification_bell_shows_unread_badge_and_dropdown_content(): void
+    {
+        Notification::create(['user_id' => $this->borrower->id, 'type' => 'warning', 'title' => 'Screenshot warning', 'message' => 'Visible dropdown message']);
+
+        $this->actingAsReady($this->borrower)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('data-notification-count', false)
+            ->assertSee('Screenshot warning')
+            ->assertSee('Mark all read');
+    }
+
     public function test_preferences_can_suppress_unread_in_app_delivery(): void
     {
         NotificationPreference::create([

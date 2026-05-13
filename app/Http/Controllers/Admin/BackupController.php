@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\BackupRecord;
 use App\Services\AuditService;
 use App\Services\BackupService;
+use App\Services\SettingsService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -14,11 +15,12 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BackupController extends Controller
 {
-    public function index(BackupService $backupService): View
+    public function index(BackupService $backupService, SettingsService $settingsService): View
     {
         return view('admin.backups.index', [
             'backups' => BackupRecord::with('triggeredBy')->latest()->paginate(20),
             'verification' => session('verification', []),
+            'backupSettings' => $settingsService->allGrouped()['backup'] ?? [],
         ]);
     }
 

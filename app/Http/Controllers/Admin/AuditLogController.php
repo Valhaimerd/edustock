@@ -65,10 +65,27 @@ class AuditLogController extends Controller
                         ->orWhereHas('user', fn ($query) => $query->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"));
                 });
             })
+            ->when($request->filled('module_search'), fn ($query) => $query->where('module', 'like', '%'.$request->string('module_search')->toString().'%'))
+            ->when($request->filled('action_search'), fn ($query) => $query->where('action', 'like', '%'.$request->string('action_search')->toString().'%'))
+            ->when($request->filled('actor_search'), fn ($query) => $query->whereHas('user', fn ($user) => $user->where('name', 'like', '%'.$request->string('actor_search')->toString().'%')->orWhere('email', 'like', '%'.$request->string('actor_search')->toString().'%')))
             ->when($request->filled('user_id'), fn ($query) => $query->where('user_id', $request->integer('user_id')))
             ->when($request->filled('module'), fn ($query) => $query->where('module', $request->query('module')))
             ->when($request->filled('action'), fn ($query) => $query->where('action', $request->query('action')))
             ->when($request->filled('severity'), fn ($query) => $query->where('severity', $request->query('severity')))
+            ->when($request->boolean('suspicious'), function ($query) {
+                $query->where(function ($query) {
+                    $query->whereIn('severity', [AuditLog::SEVERITY_WARNING, AuditLog::SEVERITY_CRITICAL])
+                        ->orWhereIn('action', [
+                            'login_failed',
+                            'account_locked',
+                            'access_denied',
+                            'backup_failed',
+                            'storage_warning',
+                            'critical_alert_sent',
+                            'alert_test_email_sent',
+                        ]);
+                });
+            })
             ->when($request->filled('date_from'), fn ($query) => $query->whereDate('created_at', '>=', $request->query('date_from')))
             ->when($request->filled('date_to'), fn ($query) => $query->whereDate('created_at', '<=', $request->query('date_to')))
             ->latest();

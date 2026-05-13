@@ -30,7 +30,8 @@ class BorrowingSeeder extends Seeder
             ['BR-2026-0004', BorrowRequest::STATUS_RELEASED, 3, $staff->id, 'Released tablets for library activity.'],
             ['BR-2026-0005', BorrowRequest::STATUS_RETURNED, 4, $staff->id, 'Returned microscope request.'],
             ['BR-2026-0006', BorrowRequest::STATUS_OVERDUE, 5, $staff->id, 'Overdue beaker set request.'],
-            ['BR-2026-0007', BorrowRequest::STATUS_DAMAGED, 6, $admin->id, 'Returned with damaged/lost outcome.'],
+            ['BR-2026-0007', BorrowRequest::STATUS_DAMAGED, 6, $admin->id, 'Returned with damaged outcome.'],
+            ['BR-2026-0008', BorrowRequest::STATUS_LOST, 7, $admin->id, 'Returned with lost item outcome.'],
         ];
 
         foreach ($examples as [$requestNo, $status, $itemIndex, $approvedBy, $purpose]) {
@@ -44,8 +45,8 @@ class BorrowingSeeder extends Seeder
                     'requested_at' => now()->subDays(10 - $itemIndex),
                     'due_date' => $status === BorrowRequest::STATUS_OVERDUE ? now()->subDays(2) : now()->addDays(5 + $itemIndex),
                     'approved_at' => $approvedBy ? now()->subDays(9 - $itemIndex) : null,
-                    'released_at' => in_array($status, [BorrowRequest::STATUS_RELEASED, BorrowRequest::STATUS_RETURNED, BorrowRequest::STATUS_OVERDUE, BorrowRequest::STATUS_DAMAGED], true) ? now()->subDays(8 - $itemIndex) : null,
-                    'closed_at' => in_array($status, [BorrowRequest::STATUS_RETURNED, BorrowRequest::STATUS_DAMAGED], true) ? now()->subDays(1) : null,
+                    'released_at' => in_array($status, [BorrowRequest::STATUS_RELEASED, BorrowRequest::STATUS_RETURNED, BorrowRequest::STATUS_OVERDUE, BorrowRequest::STATUS_DAMAGED, BorrowRequest::STATUS_LOST], true) ? now()->subDays(8 - $itemIndex) : null,
+                    'closed_at' => in_array($status, [BorrowRequest::STATUS_RETURNED, BorrowRequest::STATUS_DAMAGED, BorrowRequest::STATUS_LOST], true) ? now()->subDays(1) : null,
                     'staff_remarks' => "Seeded {$status} borrowing example.",
                     'row_version' => 1,
                 ]
@@ -56,26 +57,26 @@ class BorrowingSeeder extends Seeder
                 ['borrow_request_id' => $request->id, 'item_id' => $item->id],
                 [
                     'quantity_requested' => 1,
-                    'quantity_released' => in_array($status, [BorrowRequest::STATUS_RELEASED, BorrowRequest::STATUS_RETURNED, BorrowRequest::STATUS_OVERDUE, BorrowRequest::STATUS_DAMAGED], true) ? 1 : 0,
+                    'quantity_released' => in_array($status, [BorrowRequest::STATUS_RELEASED, BorrowRequest::STATUS_RETURNED, BorrowRequest::STATUS_OVERDUE, BorrowRequest::STATUS_DAMAGED, BorrowRequest::STATUS_LOST], true) ? 1 : 0,
                     'condition_before' => 'good',
-                    'condition_after' => $status === BorrowRequest::STATUS_DAMAGED ? 'damaged' : null,
+                    'condition_after' => $status === BorrowRequest::STATUS_DAMAGED ? 'damaged' : ($status === BorrowRequest::STATUS_LOST ? 'lost' : null),
                 ]
             );
 
-            if (in_array($status, [BorrowRequest::STATUS_RETURNED, BorrowRequest::STATUS_DAMAGED], true)) {
+            if (in_array($status, [BorrowRequest::STATUS_RETURNED, BorrowRequest::STATUS_DAMAGED, BorrowRequest::STATUS_LOST], true)) {
                 ReturnRecord::updateOrCreate(
                     ['borrow_request_item_id' => $requestItem->id],
                     [
                         'received_by' => $staff->id,
                         'quantity_returned' => 1,
-                        'return_condition' => $status === BorrowRequest::STATUS_DAMAGED ? ReturnRecord::CONDITION_DAMAGED : ReturnRecord::CONDITION_GOOD,
+                        'return_condition' => $status === BorrowRequest::STATUS_DAMAGED ? ReturnRecord::CONDITION_DAMAGED : ($status === BorrowRequest::STATUS_LOST ? ReturnRecord::CONDITION_LOST : ReturnRecord::CONDITION_GOOD),
                         'returned_at' => now()->subDay(),
-                        'remarks' => $status === BorrowRequest::STATUS_DAMAGED ? 'Demo return with damaged/lost tagging.' : 'Demo successful return.',
+                        'remarks' => $status === BorrowRequest::STATUS_DAMAGED ? 'Demo return with damaged tagging.' : ($status === BorrowRequest::STATUS_LOST ? 'Demo return with lost item tagging.' : 'Demo successful return.'),
                     ]
                 );
             }
 
-            if (in_array($status, [BorrowRequest::STATUS_RELEASED, BorrowRequest::STATUS_RETURNED, BorrowRequest::STATUS_OVERDUE, BorrowRequest::STATUS_DAMAGED], true)) {
+            if (in_array($status, [BorrowRequest::STATUS_RELEASED, BorrowRequest::STATUS_RETURNED, BorrowRequest::STATUS_OVERDUE, BorrowRequest::STATUS_DAMAGED, BorrowRequest::STATUS_LOST], true)) {
                 StockMovement::create([
                     'item_id' => $item->id,
                     'user_id' => $staff->id,
@@ -91,7 +92,7 @@ class BorrowingSeeder extends Seeder
 
             Notification::create([
                 'user_id' => $borrower->id,
-                'type' => in_array($status, [BorrowRequest::STATUS_OVERDUE, BorrowRequest::STATUS_DAMAGED], true) ? Notification::TYPE_WARNING : Notification::TYPE_SYSTEM,
+                'type' => in_array($status, [BorrowRequest::STATUS_OVERDUE, BorrowRequest::STATUS_DAMAGED, BorrowRequest::STATUS_LOST], true) ? Notification::TYPE_WARNING : Notification::TYPE_SYSTEM,
                 'title' => "Borrow request {$status}",
                 'message' => "Demo notification for {$requestNo}.",
                 'delivery_channel' => 'in_app',
@@ -109,7 +110,7 @@ class BorrowingSeeder extends Seeder
                 'new_values_json' => ['status' => $status],
                 'metadata_json' => ['request_no' => $requestNo],
                 'ip_address' => '127.0.0.1',
-                'severity' => in_array($status, [BorrowRequest::STATUS_OVERDUE, BorrowRequest::STATUS_DAMAGED], true) ? AuditLog::SEVERITY_WARNING : AuditLog::SEVERITY_INFO,
+                'severity' => in_array($status, [BorrowRequest::STATUS_OVERDUE, BorrowRequest::STATUS_DAMAGED, BorrowRequest::STATUS_LOST], true) ? AuditLog::SEVERITY_WARNING : AuditLog::SEVERITY_INFO,
             ]);
         }
 

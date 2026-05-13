@@ -40,7 +40,7 @@ class StaffBorrowRequestController extends Controller
 
         return view('borrowing.staff.show', [
             'borrowRequest' => $borrowRequest,
-            'auditLogs' => AuditLog::where('auditable_type', BorrowRequest::class)->where('auditable_id', $borrowRequest->id)->latest()->get(),
+            'auditLogs' => AuditLog::where('auditable_type', BorrowRequest::class)->where('auditable_id', $borrowRequest->id)->with('user')->latest()->limit(10)->get(),
         ]);
     }
 

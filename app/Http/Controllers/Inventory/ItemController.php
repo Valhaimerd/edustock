@@ -7,11 +7,13 @@ use App\Http\Requests\Inventory\BulkItemActionRequest;
 use App\Http\Requests\Inventory\StoreItemRequest;
 use App\Http\Requests\Inventory\UpdateItemRequest;
 use App\Models\Category;
+use App\Models\AuditLog;
 use App\Models\ExportLog;
 use App\Models\Item;
 use App\Models\Location;
 use App\Services\AuditService;
 use App\Services\InventoryService;
+use App\Services\SensitiveActionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -23,6 +25,7 @@ class ItemController extends Controller
     public function __construct(
         private readonly InventoryService $inventoryService,
         private readonly AuditService $auditService,
+        private readonly SensitiveActionService $sensitiveActionService,
     ) {
     }
 
@@ -76,6 +79,7 @@ class ItemController extends Controller
         return view('inventory.items.show', [
             'item' => $item,
             'impact' => $this->inventoryService->impactSummary($item),
+            'auditLogs' => AuditLog::where('auditable_type', Item::class)->where('auditable_id', $item->id)->with('user')->latest()->limit(10)->get(),
         ]);
     }
 
@@ -101,6 +105,7 @@ class ItemController extends Controller
     {
         abort_unless($request->user()?->can('delete', $item), 403);
 
+        $this->sensitiveActionService->confirmCurrentPassword($request, 'item_soft_delete', $item);
         $this->inventoryService->softDeleteItem($item, $request->user(), $request);
 
         return redirect()->route('inventory.items.index')->with('status', 'Item moved to trash.');
@@ -137,6 +142,7 @@ class ItemController extends Controller
         foreach ($items as $item) {
             if ($validated['action'] === 'soft_delete') {
                 abort_unless($request->user()?->can('delete', $item), 403);
+                $this->sensitiveActionService->confirmCurrentPassword($request, 'bulk_item_soft_delete', $item);
                 $this->inventoryService->softDeleteItem($item, $request->user(), $request);
                 continue;
             }
@@ -215,6 +221,9 @@ class ItemController extends Controller
                         ->orWhere('serial_number', 'like', "%{$search}%");
                 });
             })
+            ->when($request->filled('asset_code_search'), fn ($query) => $query->where('asset_code', 'like', '%'.$request->string('asset_code_search')->toString().'%'))
+            ->when($request->filled('name_search'), fn ($query) => $query->where('name', 'like', '%'.$request->string('name_search')->toString().'%'))
+            ->when($request->filled('serial_search'), fn ($query) => $query->where('serial_number', 'like', '%'.$request->string('serial_search')->toString().'%'))
             ->when($request->filled('category_id'), fn ($query) => $query->where('category_id', $request->integer('category_id')))
             ->when($request->filled('location_id'), fn ($query) => $query->where('location_id', $request->integer('location_id')))
             ->when($request->filled('availability_status'), fn ($query) => $query->where('availability_status', $request->query('availability_status')))

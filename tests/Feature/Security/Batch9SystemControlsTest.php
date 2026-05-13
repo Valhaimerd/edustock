@@ -3,6 +3,7 @@
 namespace Tests\Feature\Security;
 
 use App\Models\BackupRecord;
+use App\Models\Notification;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
@@ -43,6 +44,10 @@ class Batch9SystemControlsTest extends TestCase
         $this->assertNotEmpty($backup->checksum_sha256);
         $this->assertGreaterThan(0, $backup->file_size);
         $this->assertDatabaseHas('audit_logs', ['module' => 'backup', 'action' => 'backup_succeeded']);
+        $this->assertDatabaseHas('notifications', [
+            'type' => Notification::TYPE_SYSTEM,
+            'title' => 'EduStock backup completed',
+        ]);
     }
 
     public function test_non_admin_cannot_access_backups_or_settings(): void
@@ -65,12 +70,37 @@ class Batch9SystemControlsTest extends TestCase
     public function test_database_backup_command_fails_safely_without_pg_dump(): void
     {
         Mail::fake();
+        $this->admin();
         config(['backup.pg_dump_path' => base_path('missing-pg-dump')]);
         $this->artisan('edustock:backup database')->assertFailed();
 
         $this->assertDatabaseHas('backups', [
             'backup_type' => 'database',
             'status' => BackupRecord::STATUS_FAILED,
+        ]);
+        $this->assertDatabaseHas('notifications', [
+            'type' => Notification::TYPE_CRITICAL,
+            'title' => 'EduStock backup failed',
+        ]);
+    }
+
+    public function test_backup_command_accepts_notify_flag_for_demo_scripts(): void
+    {
+        if (! class_exists(\ZipArchive::class)) {
+            $this->markTestSkipped('ZipArchive is not installed.');
+        }
+
+        Mail::fake();
+        $this->admin();
+        Storage::disk('public')->put('items/demo.txt', 'demo upload');
+
+        $this->artisan('edustock:backup files --notify')
+            ->expectsOutputToContain('Notification flag accepted.')
+            ->assertSuccessful();
+
+        $this->assertDatabaseHas('backups', [
+            'backup_type' => 'files',
+            'status' => BackupRecord::STATUS_SUCCESS,
         ]);
     }
 
@@ -114,6 +144,11 @@ class Batch9SystemControlsTest extends TestCase
             'value' => 'EduStock Clean',
         ]);
         $this->assertDatabaseHas('audit_logs', ['module' => 'settings', 'action' => 'settings_updated']);
+        $this->assertDatabaseHas('settings', [
+            'group' => 'backup',
+            'key' => 'destination_status',
+            'value' => 'local',
+        ]);
     }
 
     public function test_maintenance_mode_blocks_non_admin_and_allows_admin(): void
@@ -143,6 +178,9 @@ class Batch9SystemControlsTest extends TestCase
             ->assertHeader('X-Content-Type-Options', 'nosniff')
             ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
             ->assertHeader('Content-Security-Policy');
+
+        $this->get('https://localhost/')
+            ->assertHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
     }
 
     private function admin(): User
@@ -160,7 +198,16 @@ class Batch9SystemControlsTest extends TestCase
             'branding' => ['site_name' => 'EduStock', 'theme_color' => '#047857'],
             'email' => ['smtp_host' => 'smtp.example.com', 'smtp_port' => 587, 'from_address' => 'noreply@edustock.local'],
             'security' => ['password_min_length' => 8, 'session_timeout_minutes' => 30, 'lockout_minutes' => 15],
-            'backup' => ['retention_days' => 30, 'recipient_email' => 'admin@edustock.local', 'destination' => 'local protected storage', 'external_destination' => 'simulated'],
+            'backup' => [
+                'retention_days' => 30,
+                'recipient_email' => 'admin@edustock.local',
+                'destination' => 'local protected storage',
+                'destination_status' => 'local',
+                'external_destination' => 'simulated',
+                'database_schedule' => 'weekly_2am',
+                'files_schedule' => 'weekly_sunday_2am',
+                'full_schedule' => 'monthly_first_day_2am',
+            ],
             'notifications' => ['default_in_app' => 1, 'default_email' => 1],
             'maintenance' => ['message' => 'EduStock is temporarily unavailable for scheduled maintenance.'],
             'api' => ['rate_limit_per_minute' => 100, 'docs_link' => 'http://localhost/docs/api-documentation'],

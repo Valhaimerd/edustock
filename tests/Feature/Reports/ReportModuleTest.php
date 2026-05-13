@@ -14,8 +14,10 @@ use App\Models\ReportConfig;
 use App\Models\ReportSchedule;
 use App\Models\Role;
 use App\Models\User;
+use App\Mail\ReportPdfMail;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -148,6 +150,58 @@ class ReportModuleTest extends TestCase
         $this->assertSame(2, ReportConfig::count());
         $this->assertSame(1, ReportSchedule::count());
         $this->assertDatabaseHas('audit_logs', ['module' => 'reports', 'action' => 'report_schedule_created']);
+    }
+
+    public function test_report_pdf_can_be_emailed_to_one_validated_recipient(): void
+    {
+        Mail::fake();
+
+        $this->actingAsReady($this->admin)
+            ->post(route('reports.email.pdf', 'inventory_summary'), [
+                'recipient_email' => 'receiver@example.com',
+                'filters' => ['category_id' => $this->category->id],
+            ])
+            ->assertRedirect();
+
+        Mail::assertSent(ReportPdfMail::class, fn (ReportPdfMail $mail) => $mail->hasTo('receiver@example.com'));
+        $this->assertDatabaseHas('generated_reports', [
+            'report_type' => 'inventory_summary',
+            'file_type' => 'pdf',
+        ]);
+        $this->assertNotNull(GeneratedReport::latest()->first()?->emailed_at);
+        $this->assertDatabaseHas('audit_logs', ['module' => 'reports', 'action' => 'report_pdf_emailed']);
+    }
+
+    public function test_due_scheduled_reports_are_generated_and_emailed(): void
+    {
+        Mail::fake();
+
+        $config = ReportConfig::create([
+            'user_id' => $this->admin->id,
+            'name' => 'Due Inventory Schedule',
+            'report_type' => 'inventory_summary',
+            'filters_json' => ['category_id' => (string) $this->category->id],
+            'columns_json' => [],
+        ]);
+        $schedule = ReportSchedule::create([
+            'report_config_id' => $config->id,
+            'frequency' => 'weekly',
+            'recipient_emails_json' => ['admin@example.com', 'staff@example.com'],
+            'next_run_at' => now()->subMinute(),
+            'is_enabled' => true,
+        ]);
+
+        $this->artisan('edustock:reports:send-scheduled')
+            ->expectsOutput('Scheduled report #'.$schedule->id.' sent to 2 recipient(s).')
+            ->assertSuccessful();
+
+        Mail::assertSent(ReportPdfMail::class, 2);
+        $this->assertTrue($schedule->fresh()->next_run_at->gt(now()));
+        $this->assertDatabaseHas('generated_reports', [
+            'report_type' => 'inventory_summary',
+            'file_type' => 'pdf',
+        ]);
+        $this->assertDatabaseHas('audit_logs', ['module' => 'reports', 'action' => 'scheduled_report_sent']);
     }
 
     private function seedReportData(): void

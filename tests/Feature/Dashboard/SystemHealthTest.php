@@ -3,6 +3,7 @@
 namespace Tests\Feature\Dashboard;
 
 use App\Models\BackupRecord;
+use App\Models\AuditLog;
 use App\Models\ErrorLog;
 use App\Models\Role;
 use App\Models\User;
@@ -38,16 +39,24 @@ class SystemHealthTest extends TestCase
             'error_type' => 'DemoError',
             'message' => 'Open dashboard error',
         ]);
+        AuditLog::create([
+            'user_id' => $this->admin->id,
+            'module' => 'security',
+            'action' => 'access_denied',
+            'severity' => AuditLog::SEVERITY_WARNING,
+        ]);
 
         $response = $this->actingAsReady($this->admin)->getJson(route('dashboard.data'));
 
         $response->assertOk()
             ->assertJsonPath('health.database.status', 'connected')
             ->assertJsonPath('health.latest_backup.status', BackupRecord::STATUS_SUCCESS)
-            ->assertJsonPath('health.error_count', 1);
+            ->assertJsonPath('health.error_count', 1)
+            ->assertJsonPath('health.suspicious_activity', 1);
 
         $this->assertArrayHasKey('usage_percent', $response->json('health.storage'));
         $this->assertArrayHasKey('generation_ms', $response->json('health'));
+        $this->assertTrue(collect($response->json('cards'))->contains('key', 'suspicious_activity'));
     }
 
     private function userWithRole(string $roleCode): User

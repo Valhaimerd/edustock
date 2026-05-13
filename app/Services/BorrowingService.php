@@ -442,6 +442,9 @@ class BorrowingService
                         ->orWhereHas('items.item', fn (Builder $query) => $query->where('name', 'like', "%{$search}%")->orWhere('asset_code', 'like', "%{$search}%"));
                 });
             })
+            ->when($request->filled('request_search'), fn (Builder $query) => $query->where('request_no', 'like', '%'.$request->string('request_search')->toString().'%'))
+            ->when($request->filled('borrower_search'), fn (Builder $query) => $query->whereHas('borrower', fn (Builder $borrower) => $borrower->where('name', 'like', '%'.$request->string('borrower_search')->toString().'%')->orWhere('email', 'like', '%'.$request->string('borrower_search')->toString().'%')))
+            ->when($request->filled('item_search'), fn (Builder $query) => $query->whereHas('items.item', fn (Builder $item) => $item->where('name', 'like', '%'.$request->string('item_search')->toString().'%')->orWhere('asset_code', 'like', '%'.$request->string('item_search')->toString().'%')))
             ->when($request->filled('status'), fn (Builder $query) => $query->where('status', $request->query('status')))
             ->when($request->filled('borrower_id'), fn (Builder $query) => $query->where('borrower_id', $request->integer('borrower_id')))
             ->when($request->filled('item_id'), fn (Builder $query) => $query->whereHas('items', fn (Builder $query) => $query->where('item_id', $request->integer('item_id'))))

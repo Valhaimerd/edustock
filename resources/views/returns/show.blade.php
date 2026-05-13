@@ -13,11 +13,14 @@
             <div><dt class="text-slate-500">Borrower</dt><dd class="font-medium text-slate-900">{{ $returnRecord->borrowRequestItem?->borrowRequest?->borrower?->name }}</dd></div>
             <div><dt class="text-slate-500">Received by</dt><dd class="font-medium text-slate-900">{{ $returnRecord->receiver?->name }}</dd></div>
             <div><dt class="text-slate-500">Quantity</dt><dd class="font-medium text-slate-900">{{ $returnRecord->quantity_returned }}</dd></div>
-            <div><dt class="text-slate-500">Condition</dt><dd class="font-medium text-slate-900">{{ str_replace('_', ' ', ucfirst($returnRecord->return_condition)) }}</dd></div>
+            @php $conditionTone = in_array($returnRecord->return_condition, ['damaged', 'lost'], true) ? 'danger' : ($returnRecord->return_condition === 'incomplete' ? 'warning' : 'success'); @endphp
+            <div><dt class="text-slate-500">Condition</dt><dd class="font-medium text-slate-900"><x-status-badge :label="str_replace('_', ' ', ucfirst($returnRecord->return_condition))" :tone="$conditionTone" /></dd></div>
             <div><dt class="text-slate-500">Returned</dt><dd class="font-medium text-slate-900">{{ $returnRecord->returned_at->format('Y-m-d H:i') }}</dd></div>
         </dl>
         @if ($returnRecord->remarks)
             <div class="mt-4 rounded-md bg-slate-50 p-3 text-sm text-slate-700">{{ $returnRecord->remarks }}</div>
         @endif
     </section>
+
+    <x-audit-trail-panel :logs="$auditLogs" class="mt-6" />
 </x-app-layout>

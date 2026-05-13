@@ -9,6 +9,7 @@ use App\Models\GeneratedReport;
 use App\Models\ReportConfig;
 use App\Models\ReportSchedule;
 use App\Services\AuditService;
+use App\Services\ReportDeliveryService;
 use App\Services\ReportService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
@@ -25,6 +26,7 @@ class ReportController extends Controller
     public function __construct(
         private readonly ReportService $reportService,
         private readonly AuditService $auditService,
+        private readonly ReportDeliveryService $reportDeliveryService,
     ) {
     }
 
@@ -109,6 +111,22 @@ class ReportController extends Controller
         $this->recordGeneratedReport($request, $type, 'pdf', $path, $result);
 
         return response()->download(Storage::disk('local')->path($path), $fileName, ['Content-Type' => 'application/pdf']);
+    }
+
+    public function emailPdf(Request $request, string $type): RedirectResponse
+    {
+        abort_unless($request->user()?->hasPermission('reports.export'), 403);
+
+        $validated = $request->validate([
+            'recipient_email' => ['required', 'email', 'max:180'],
+            'filters' => ['nullable', 'array'],
+        ]);
+
+        $this->reportService->assertValidType($type);
+        $filters = $this->reportService->cleanFilters($validated['filters'] ?? $request->query());
+        $this->reportDeliveryService->emailPdf($type, $filters, [$validated['recipient_email']], $request->user(), $request);
+
+        return back()->with('status', 'Report PDF emailed to '.$validated['recipient_email'].'.');
     }
 
     public function storeFavorite(Request $request): RedirectResponse

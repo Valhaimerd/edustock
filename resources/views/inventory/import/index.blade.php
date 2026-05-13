@@ -19,7 +19,7 @@
 
         <section class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
             <h2 class="font-semibold text-slate-950">Preview Import File</h2>
-            <form method="POST" action="{{ route('inventory.import.preview') }}" enctype="multipart/form-data" class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
+            <form method="POST" action="{{ route('inventory.import.preview') }}" enctype="multipart/form-data" class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end" data-enhanced-form>
                 @csrf
                 <label class="flex-1 text-sm font-medium text-slate-700">
                     CSV file

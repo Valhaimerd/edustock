@@ -7,10 +7,13 @@ use App\Http\Requests\Admin\StoreUserRequest;
 use App\Http\Requests\Admin\UpdateUserRequest;
 use App\Http\Requests\Admin\UpdateUserRolesRequest;
 use App\Http\Requests\Admin\UserStatusRequest;
+use App\Models\AuditLog;
+use App\Models\ImportBatch;
 use App\Models\LoginLog;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\AuditService;
+use App\Services\SensitiveActionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
@@ -19,7 +22,10 @@ use Illuminate\View\View;
 
 class UserController extends Controller
 {
-    public function __construct(private readonly AuditService $auditService)
+    public function __construct(
+        private readonly AuditService $auditService,
+        private readonly SensitiveActionService $sensitiveActionService,
+    )
     {
     }
 
@@ -35,12 +41,18 @@ class UserController extends Controller
                         ->orWhere('username', 'like', "%{$search}%");
                 });
             })
+            ->when($request->filled('name_search'), fn ($query) => $query->where('name', 'like', '%'.$request->string('name_search')->toString().'%'))
+            ->when($request->filled('email_search'), fn ($query) => $query->where('email', 'like', '%'.$request->string('email_search')->toString().'%'))
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')))
             ->latest()
             ->paginate(15)
             ->withQueryString();
 
-        return view('admin.users.index', compact('users'));
+        return view('admin.users.index', [
+            'users' => $users,
+            'importPreview' => $request->session()->get('users_import_preview'),
+            'importBatches' => ImportBatch::where('import_type', 'users')->latest()->limit(5)->get(),
+        ]);
     }
 
     public function create(): View
@@ -80,8 +92,9 @@ class UserController extends Controller
     {
         $user->load(['roles.permissions', 'userSessions' => fn ($query) => $query->latest()]);
         $loginLogs = LoginLog::where('user_id', $user->id)->latest()->limit(10)->get();
+        $auditLogs = AuditLog::where('auditable_type', User::class)->where('auditable_id', $user->id)->with('user')->latest()->limit(10)->get();
 
-        return view('admin.users.show', compact('user', 'loginLogs'));
+        return view('admin.users.show', compact('user', 'loginLogs', 'auditLogs'));
     }
 
     public function edit(User $user): View
@@ -133,6 +146,8 @@ class UserController extends Controller
 
     public function updateStatus(UserStatusRequest $request, User $user): RedirectResponse
     {
+        $this->sensitiveActionService->confirmCurrentPassword($request, 'user_status_update', $user);
+
         $oldStatus = $user->status;
         $user->forceFill([
             'status' => $request->validated()['status'],

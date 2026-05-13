@@ -2,43 +2,35 @@
 
 ## Final Submission Evidence Batch
 
-- Generate final SQL dump at `docs/database/sql-dumps/edustock.sql`.
-- Install PostgreSQL client tools, add `pg_dump`/`psql` to PATH, or set `PG_DUMP_PATH`; Laravel can connect through `pdo_pgsql`, but command-line PostgreSQL tools are not currently on PATH.
-- Capture all screenshots listed in `docs/submissions/SCREENSHOT_CHECKLIST.md` into `screenshots/`.
-- Produce `docs/user-manual.pdf` from final screenshots and role-based instructions.
-- Create the final 10-slide presentation under `presentation/`.
+- Pending: generate final SQL dump at `docs/database/sql-dumps/edustock.sql`.
+- Pending: install PostgreSQL client tools, add `pg_dump`/`psql` to PATH, or set `PG_DUMP_PATH`; Laravel can connect through `pdo_pgsql`, but command-line PostgreSQL tools are not currently on PATH.
+- Pending: capture all screenshots listed in `docs/submissions/SCREENSHOT_CHECKLIST.md` into `screenshots/` and `docs/screenshots/`.
+- Pending: produce `docs/user-manual.pdf` from final screenshots and role-based instructions.
+- Prepared: final 10-slide presentation outline under `presentation/`.
 - Add the live demo URL or an explicit placeholder/value in README and final submission materials.
-- Run final verification commands and record outputs after screenshots and dump generation.
+- Completed: final verification commands were run and summarized in `docs/codex/FINAL_COMMAND_OUTPUTS.md`.
 
 ## Completed Local Readiness
 
 - Database setup works: `EduStock` exists and `php artisan migrate:fresh --seed` passed.
-- Storage link is created; verify only after moving machines or rebuilding the project.
-- Automated checks recently passed: `php artisan route:list` showed 128 routes, `php artisan test` passed with 108 tests and 447 assertions, and `npm run build` passed.
+- Storage link is created; `php artisan storage:link` reports the `public/storage` link already exists.
+- Automated checks recently passed after Combined Batch 2: `php artisan route:list` showed 134 routes, `php artisan test` passed with 126 tests and 578 assertions, and `npm run build` passed.
+- Combined Batch 3 verification also passed: 13 migrations ran, 134 routes, 126 tests and 578 assertions, and Vite build passed.
 - Demo accounts are seeded and documented.
 - Gmail SMTP infrastructure exists: `.env` SMTP configuration, admin `/admin/test-mail`, and `php artisan edustock:mail-test`.
 
 ## Authentication/RBAC Polish Batch
 
-- Add explicit remember-me feature test.
-- Add suspended-login and profile avatar validation proof if not already covered during manual QA.
-- Add effective site setting behavior for global MFA enforcement if the setting is intended to control login policy.
-- Add bulk user import/export routes, or explicitly document bulk user import/export as deferred.
+- Completed in Combined Batch 1: explicit remember-me test, suspended-login denial proof, profile avatar validation proof, global MFA enforcement through `security.mfa_enforced`, and admin user CSV import/export with duplicate detection and audit logging.
 
 ## Inventory/Borrowing Polish Batch
 
-- Add audit trail panels consistently on item/request/detail screens.
-- Add password re-entry for sensitive destructive actions.
-- Improve cascade warning modals beyond native `confirm()`.
-- Prepare screenshot-ready examples for overdue, damaged, and lost flows.
+- Completed in Combined Batch 1: reusable audit trail panel on priority detail screens, current-password re-entry for prioritized sensitive item/user actions, modal-based item/bulk/user warnings, and seeded overdue/damaged/lost demo examples.
 
 ## Audit/Notifications Evidence Batch
 
-- Run `php artisan edustock:mail-test` and capture received email proof without exposing the Gmail App Password.
-- Visit `/admin/test-mail` as an administrator and capture browser/inbox proof.
-- Confirm live SSE behavior in browser and capture notification bell/unread badge evidence.
-- Add visual suspicious-activity indicators on dashboard or log views if time permits.
-- Capture email delivery proof for warning and critical alerts.
+- Implemented in Combined Batch 2: `/admin/test-mail`, `php artisan edustock:mail-test`, notification SSE heartbeat/reconnect behavior, EventSource fallback documentation, notification bell proof, suspicious dashboard/audit indicators, and `php artisan edustock:alerts:test-email`.
+- Remaining manual evidence: run single-recipient mail proofs and capture browser/inbox screenshots without exposing the Gmail App Password.
 
 ## Reports/PDF/Import/Export Polish Batch
 
@@ -47,24 +39,20 @@
 - Completed: saved report favorites and report schedule evidence records.
 - Completed: inventory CSV import template, validation preview, duplicate detection, commit counts, failed-row error report, audit log, and notification evidence.
 - Remaining optional polish: custom dynamic report builder beyond fixed report types.
-- Remaining optional polish: background scheduled report execution and email delivery.
+- Implemented in Combined Batch 2: background scheduled report execution and email delivery through `php artisan edustock:reports:send-scheduled`.
 - Remaining optional polish: Excel import path; CSV is the completed demo path.
-- Remaining optional polish: direct email-PDF action.
+- Implemented in Combined Batch 2: direct email-PDF action from report previews.
 
 ## Dashboard/UX/Data Controls Polish Batch
 
-- Add active-now/performance metrics to dashboard if time permits.
-- Add column visibility and true column-specific search.
-- Add client-side inline validation, loading states, skeleton screens, and unsaved-leave confirmation where practical.
-- Capture accessibility, mobile, and cross-browser evidence for the final presentation.
+- Completed in Combined Batch 1: active-now/performance/failed-action dashboard metrics, practical column-specific search and localStorage column visibility controls, client-side inline validation/loading/unsaved-change helpers, and `docs/submissions/UI_UX_EVIDENCE_GUIDE.md`.
+- Remaining: capture the actual desktop, mobile, accessibility, and cross-browser screenshots/evidence for the final presentation.
 
 ## Backup/Settings/Security Polish Batch
 
-- Add real or demo-configured cloud/external backup destination evidence if required.
-- Capture backup success/failure email evidence after Gmail SMTP is proven.
-- Add dedicated backup schedule controls only if settings fields are not enough for demonstration.
-- Add production HTTPS/secure-cookie deployment checklist and verify HSTS behavior under HTTPS.
-- Add API key management only if API settings are expected to be live; otherwise document as not applicable.
+- Implemented in Combined Batch 2: backup destination evidence statuses, backup success/failure mail evidence docs, dedicated backup schedule controls, `edustock:backup database --notify` compatibility, HTTPS/security checklist, and HSTS secure-request test.
+- Remaining manual evidence: capture backup success/failure inbox screenshots after Gmail SMTP proof.
+- API key management is documented as not applicable for the current web-only implementation unless a live API/token surface is added.
 
 ## Testing/Documentation Refresh Batch
 

@@ -15,18 +15,33 @@
                 @endphp
                 <div class="relative" x-data="{ open: false }">
                     <button type="button" x-on:click="open = ! open" class="relative rounded-md border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50" aria-label="Notifications">
-                        Bell
+                        <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 7h18s-3 0-3-7" />
+                            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                        </svg>
+                        <span class="sr-only">Notifications</span>
                         <span data-notification-count class="{{ $unreadCount > 0 ? '' : 'hidden' }} absolute -right-2 -top-2 rounded-full bg-rose-600 px-1.5 py-0.5 text-xs font-bold text-white">{{ $unreadCount }}</span>
                     </button>
                     <div x-show="open" x-on:click.outside="open = false" class="absolute right-0 z-40 mt-2 w-80 rounded-lg border border-slate-200 bg-white p-3 shadow-lg" style="display: none;">
                         <div class="mb-2 flex items-center justify-between">
                             <div class="text-sm font-semibold text-slate-950">Notifications</div>
-                            <a href="{{ route('notifications.index') }}" class="text-xs font-medium text-emerald-700">View all</a>
+                            <div class="flex items-center gap-2">
+                                @if ($unreadCount > 0)
+                                    <form method="POST" action="{{ route('notifications.mark-all-read') }}">
+                                        @csrf
+                                        <button class="text-xs font-medium text-slate-600 hover:text-slate-900">Mark all read</button>
+                                    </form>
+                                @endif
+                                <a href="{{ route('notifications.index') }}" class="text-xs font-medium text-emerald-700">View all</a>
+                            </div>
                         </div>
                         <div data-notification-dropdown class="space-y-2">
                             @forelse ($recentNotifications as $notification)
                                 <div class="rounded-md border border-slate-100 p-2 text-sm">
-                                    <div class="font-medium text-slate-900">{{ $notification->title }}</div>
+                                    <div class="flex items-center justify-between gap-2">
+                                        <div class="font-medium text-slate-900">{{ $notification->title }}</div>
+                                        <x-status-badge :label="ucfirst($notification->type)" :tone="$notification->type === 'critical' ? 'danger' : ($notification->type === 'warning' ? 'warning' : 'neutral')" />
+                                    </div>
                                     <div class="line-clamp-2 text-xs text-slate-500">{{ $notification->message }}</div>
                                 </div>
                             @empty

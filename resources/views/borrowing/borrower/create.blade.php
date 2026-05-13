@@ -6,7 +6,7 @@
         </div>
     </x-slot>
 
-    <form method="POST" action="{{ route('borrow-requests.store') }}" class="space-y-6">
+    <form method="POST" action="{{ route('borrow-requests.store') }}" class="space-y-6" data-enhanced-form data-unsaved-check>
         @csrf
         <section class="rounded-lg border border-slate-200 bg-white p-6">
             <div class="grid gap-4 md:grid-cols-2">

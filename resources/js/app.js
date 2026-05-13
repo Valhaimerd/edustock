@@ -119,7 +119,6 @@ Alpine.start();
     const renderHealth = () => {
         if (!health) return;
         health.innerHTML = Object.entries(payload.health || {})
-            .filter(([key]) => key !== 'generation_ms')
             .map(([key, value]) => {
                 const label = key.replaceAll('_', ' ');
                 const display = typeof value === 'object' && value !== null
@@ -251,4 +250,82 @@ Alpine.start();
         window.addEventListener(eventName, reset, { passive: true });
     });
     setInterval(tick, 1000);
+})();
+
+(() => {
+    document.querySelectorAll('table[data-column-table]').forEach((table) => {
+        const tableKey = table.dataset.columnTable;
+        const columns = [...table.querySelectorAll('thead [data-column]')]
+            .map((cell) => [cell.dataset.column, cell.textContent.trim()])
+            .filter(([key]) => key);
+        if (!columns.length) return;
+
+        const storageKey = `edustock.${tableKey}.columns`;
+        const hidden = new Set(JSON.parse(localStorage.getItem(storageKey) || '[]'));
+        const controls = document.createElement('details');
+        controls.className = 'mb-3 inline-block rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700';
+        controls.innerHTML = `<summary class="cursor-pointer font-semibold">Columns</summary><div class="mt-2 grid gap-1"></div>`;
+        const list = controls.querySelector('div');
+
+        const apply = () => {
+            table.querySelectorAll('[data-column]').forEach((cell) => {
+                cell.classList.toggle('hidden', hidden.has(cell.dataset.column));
+            });
+        };
+
+        columns.forEach(([key, label]) => {
+            const item = document.createElement('label');
+            item.className = 'flex items-center gap-2 whitespace-nowrap';
+            item.innerHTML = `<input type="checkbox" class="rounded border-slate-300 text-emerald-600"> <span></span>`;
+            const input = item.querySelector('input');
+            item.querySelector('span').textContent = label;
+            input.checked = !hidden.has(key);
+            input.addEventListener('change', () => {
+                input.checked ? hidden.delete(key) : hidden.add(key);
+                localStorage.setItem(storageKey, JSON.stringify([...hidden]));
+                apply();
+            });
+            list.appendChild(item);
+        });
+
+        table.closest('.overflow-x-auto, .overflow-hidden')?.before(controls);
+        apply();
+    });
+})();
+
+(() => {
+    document.querySelectorAll('form[data-enhanced-form], form[data-unsaved-check]').forEach((form) => {
+        let dirty = false;
+        const submitButtons = form.querySelectorAll('button[type="submit"], button:not([type]), input[type="submit"]');
+
+        form.querySelectorAll('input, textarea, select').forEach((field) => {
+            field.addEventListener('input', () => {
+                dirty = true;
+                if (field.required) {
+                    field.classList.toggle('border-rose-400', !field.value);
+                }
+            });
+            field.addEventListener('invalid', () => field.classList.add('border-rose-400'));
+        });
+
+        form.addEventListener('submit', () => {
+            dirty = false;
+            submitButtons.forEach((button) => {
+                button.disabled = true;
+                button.classList.add('opacity-70', 'cursor-wait');
+                if (button.tagName === 'BUTTON') {
+                    button.dataset.originalText = button.textContent;
+                    button.textContent = 'Working...';
+                }
+            });
+        });
+
+        if (form.dataset.unsavedCheck !== undefined) {
+            window.addEventListener('beforeunload', (event) => {
+                if (!dirty) return;
+                event.preventDefault();
+                event.returnValue = '';
+            });
+        }
+    });
 })();

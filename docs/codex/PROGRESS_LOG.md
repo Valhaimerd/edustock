@@ -465,3 +465,94 @@ http://127.0.0.1:8000
 - The extracted backup specification `13_Backup_and_Maintenance...` is absent from `docs/specs/extracted`; implementation followed the Batch 9 prompt plus available specs 10, 14, and 16.
 - `docs/database/sql-dumps/edustock.sql` was not generated because `pg_dump` is unavailable locally. Use `pg_dump -U postgres -d "EduStock" > docs/database/sql-dumps/edustock.sql` after installing PostgreSQL client tools or setting `PG_DUMP_PATH`.
 - Cloud/external backup destination is configurable and recorded as a simulated/configured disk placeholder unless a real disk/provider is supplied.
+
+## 2026-05-13 - Combined Batch 1 Core System Polish
+
+### Implemented
+
+- Added explicit remember-me, suspended-login denial, global MFA setting, avatar validation, user import/export, password re-entry, audit panel, demo evidence, and dashboard metric tests.
+- Connected `security.mfa_enforced` to `User::requiresMfa()` while preserving admin MFA by default and per-user MFA.
+- Added admin-only user CSV export, import template, import preview, import commit, duplicate email/username detection, error report download, import/export audit logs, and import/export evidence records.
+- Added `SensitiveActionService` and required current-password confirmation for item soft delete, bulk item soft delete, user status change/suspension, and force logout.
+- Added reusable `x-audit-trail-panel` and surfaced recent audit entries on item, borrow request, return record, and user detail screens.
+- Replaced priority native confirmation prompts with modal-based warnings that show affected item/user/selected-count context and current-password fields where required.
+- Extended seeded borrowing evidence with explicit overdue, damaged, and lost examples and visible damaged/lost return badges.
+- Added dashboard active-now, page-load estimate, server generation, failed action, and error metrics using lightweight queries.
+- Added practical column-specific search and localStorage column visibility controls for inventory, users, staff borrowing, and audit logs.
+- Added shared frontend helpers for inline validation, loading states, and unsaved-leave confirmation on prioritized long forms.
+- Added `docs/submissions/UI_UX_EVIDENCE_GUIDE.md` and `docs/codex/DEFERRED_FEATURES.md`.
+
+### Verification Results
+
+- Focused tests passed for authentication, profile avatar validation, user import/export, inventory safety/audit panels, security password re-entry, and Batch 1 demo evidence.
+- `php artisan optimize:clear`: succeeded.
+- `php artisan migrate`: succeeded; nothing to migrate.
+- `php artisan route:list`: succeeded and listed 133 routes, including admin user CSV import/export routes.
+- `php artisan test`: passed, 119 tests and 533 assertions.
+- `npm run build`: succeeded.
+
+### Notes And Limitations
+
+- No `.env` mail secrets were printed or committed; MFA tests use `Mail::fake()`.
+- User import creates random strong temporary passwords and sends reset workflow; exports intentionally omit password fields.
+- Accessibility, mobile, and cross-browser evidence still requires manual screenshot/check capture.
+
+## 2026-05-13 - Combined Batch 2 Notifications, Reports, Backup, Settings, And Security Evidence
+
+### Implemented
+
+- Improved `/notifications/stream` with SSE retry metadata, heartbeat/reconnect behavior, and a test-safe single-response path.
+- Added screenshot-ready notification bell evidence with unread badge, recent messages, severity badges, mark-all-read link, and EventSource fallback documentation.
+- Added `php artisan edustock:alerts:test-email {recipient} --type=warning|critical` with validation, warning/critical audit evidence, and secret-safe output.
+- Added `ReportDeliveryService`, `ReportPdfMail`, direct report Email PDF action, and `php artisan edustock:reports:send-scheduled` for due scheduled report PDF delivery.
+- Added suspicious activity dashboard/audit-log evidence using warning/critical events and relevant security/backup actions.
+- Added backup `--notify` command compatibility, backup destination evidence statuses, and backup schedule controls for database/files/full system schedules.
+- Confirmed and tested security headers, including HSTS only on secure HTTPS requests.
+- Added email, SSE, backup email, and security deployment evidence guides under `docs/submissions`.
+- Updated decisions, deferred features, next batches, screenshot checklist, readiness report, and README with Batch 2 commands and limitations.
+
+### Verification Results
+
+- Targeted notification evidence tests passed: 10 tests and 45 assertions.
+- Targeted report tests passed: 7 tests and 48 assertions.
+- Targeted security/dashboard/log tests passed: 13 tests and 70 assertions.
+- `php artisan optimize:clear`: succeeded.
+- `php artisan route:list`: succeeded and listed 134 routes, including `reports/{type}/email/pdf`.
+- `php artisan test`: passed, 126 tests and 578 assertions.
+- `npm run build`: succeeded.
+- `php artisan edustock:backup verify`: succeeded and reported the seeded demo database backup file is not present on disk, so the seeded record is invalid until a real backup file is generated.
+
+### Notes And Limitations
+
+- Real Gmail inbox proof still requires a single explicit recipient and manual screenshot capture; no SMTP secrets were printed or committed.
+- Custom dynamic report builder and Excel inventory import remain optional deferred polish.
+- Real cloud/external backup upload is not claimed unless a provider/disk is configured; demo statuses are clearly labeled.
+
+## 2026-05-13 - Combined Batch 3 Final Submission Evidence And Documentation Refresh
+
+### Implemented
+
+- Checked PostgreSQL command-line tooling; `pg_dump` and `psql` are not on PATH.
+- Confirmed `.env.example` keeps `PG_DUMP_PATH=` as a safe placeholder.
+- Updated SQL dump README with PostgreSQL client install/PATH/`PG_DUMP_PATH` guidance and the exact `pg_dump` command.
+- Ran `php artisan storage:link`; local `public/storage` junction already exists.
+- Created final screenshot folder structure under `docs/screenshots/`.
+- Refreshed `docs/submissions/SCREENSHOT_CHECKLIST.md` with the final evidence list and secret-safety warning.
+- Added user manual finalization docs under `docs/user-manual/`; `docs/user-manual.pdf` remains pending actual screenshots.
+- Added `presentation/EduStock_Final_Presentation_Outline.md` with the required 10-slide structure, placeholders, and notes.
+- Added `docs/submissions/DIAGRAM_RENDERING_GUIDE.md` because no Mermaid renderer is available on PATH.
+- Refreshed README, deliverables checklist, final QA checklist, and final command output summary.
+
+### Verification Results
+
+- `php artisan optimize:clear`: passed.
+- `php artisan migrate:status`: passed; 13 migrations show `Ran`.
+- `php artisan route:list`: passed and listed 134 routes.
+- `php artisan test`: passed, 126 tests and 578 assertions.
+- `npm run build`: passed.
+
+### Notes And Limitations
+
+- `docs/database/sql-dumps/edustock.sql` was not generated because `pg_dump` is unavailable on PATH.
+- Real screenshots, inbox proof, final user manual PDF, final PPTX, rendered diagram PNGs, and live demo URL remain human/deployment actions.
+- No mail app password, SMTP secret, database password, or OTP value was printed or added to documentation.

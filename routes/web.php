@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\LoginLogController;
 use App\Http\Controllers\Admin\MaintenanceController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\UserImportExportController;
 use App\Http\Controllers\Admin\UserSessionController;
 use App\Http\Controllers\Borrowing\BorrowerBorrowRequestController;
 use App\Http\Controllers\Borrowing\BorrowingReportController;
@@ -79,6 +80,11 @@ Route::middleware(['auth', 'active.user', 'session.timeout', 'track.session', 'm
         Route::get('backups/{backup}/download', [BackupController::class, 'download'])->name('backups.download')->middleware('permission:backups.download');
         Route::get('maintenance', [MaintenanceController::class, 'edit'])->name('maintenance.edit')->middleware('permission:settings.maintenance');
         Route::patch('maintenance', [MaintenanceController::class, 'update'])->name('maintenance.update')->middleware('permission:settings.maintenance');
+        Route::get('users/export', [UserImportExportController::class, 'export'])->name('users.export')->middleware('permission:users.export');
+        Route::get('users/import/template', [UserImportExportController::class, 'template'])->name('users.import.template')->middleware('permission:users.import');
+        Route::post('users/import/preview', [UserImportExportController::class, 'preview'])->name('users.import.preview')->middleware('permission:users.import');
+        Route::post('users/import/commit', [UserImportExportController::class, 'commit'])->name('users.import.commit')->middleware('permission:users.import');
+        Route::get('users/import/{batch}/errors', [UserImportExportController::class, 'errors'])->name('users.import.errors')->middleware('permission:users.import');
         Route::resource('users', UserController::class)->except(['destroy'])->middleware('permission:users.view');
         Route::patch('users/{user}/roles', [UserController::class, 'updateRoles'])->name('users.roles.update')->middleware('permission:roles.assign_permissions');
         Route::patch('users/{user}/status', [UserController::class, 'updateStatus'])->name('users.status.update')->middleware('permission:users.suspend');
@@ -146,6 +152,7 @@ Route::middleware(['auth', 'active.user', 'session.timeout', 'track.session', 'm
         Route::get('/{type}/export/csv', [ReportController::class, 'exportCsv'])->name('export.csv')->middleware('permission:reports.export');
         Route::get('/{type}/export/excel', [ReportController::class, 'exportExcel'])->name('export.excel')->middleware('permission:reports.export');
         Route::get('/{type}/download/pdf', [ReportController::class, 'downloadPdf'])->name('download.pdf')->middleware('permission:reports.export');
+        Route::post('/{type}/email/pdf', [ReportController::class, 'emailPdf'])->name('email.pdf')->middleware('permission:reports.export');
         Route::post('/favorites', [ReportController::class, 'storeFavorite'])->name('favorites.store')->middleware('permission:reports.favorite');
         Route::post('/schedules', [ReportController::class, 'storeSchedule'])->name('schedules.store')->middleware('permission:reports.schedule');
     });

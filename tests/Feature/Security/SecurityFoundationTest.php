@@ -125,11 +125,40 @@ class SecurityFoundationTest extends TestCase
 
         $this->withSession(['mfa_verified' => true])
             ->actingAs($admin)
-            ->post(route('admin.users.force-logout', $target))
+            ->post(route('admin.users.force-logout', $target), ['current_password' => 'Password123!'])
             ->assertRedirect();
 
         $this->assertNotNull(UserSession::where('session_id', 'target-session')->first()->force_logged_out_at);
         $this->assertDatabaseHas('audit_logs', ['action' => 'force_logout']);
+    }
+
+    public function test_user_status_change_requires_current_password(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $admin = User::factory()->create();
+        $admin->roles()->attach(Role::where('code', Role::ADMIN)->first());
+        $target = User::factory()->create(['status' => User::STATUS_ACTIVE]);
+
+        $this->withSession(['mfa_verified' => true])
+            ->actingAs($admin)
+            ->patch(route('admin.users.status.update', $target), [
+                'status' => User::STATUS_SUSPENDED,
+                'current_password' => 'wrong-password',
+            ])
+            ->assertSessionHasErrors('current_password');
+
+        $this->assertSame(User::STATUS_ACTIVE, $target->fresh()->status);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'sensitive_action_password_failed']);
+
+        $this->withSession(['mfa_verified' => true])
+            ->actingAs($admin)
+            ->patch(route('admin.users.status.update', $target), [
+                'status' => User::STATUS_SUSPENDED,
+                'current_password' => 'Password123!',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame(User::STATUS_SUSPENDED, $target->fresh()->status);
     }
 
     public function test_profile_update_saves_notification_preferences(): void

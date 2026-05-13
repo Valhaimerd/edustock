@@ -24,6 +24,8 @@ class NotificationStreamTest extends TestCase
         $response->assertOk();
         $response->assertHeader('content-type', 'text/event-stream; charset=UTF-8');
         $content = $response->streamedContent();
+        $this->assertStringContainsString('retry: 5000', $content);
+        $this->assertStringContainsString('event: notifications', $content);
         $this->assertStringContainsString('unread_count', $content);
         $this->assertStringContainsString('Streamed', $content);
     }

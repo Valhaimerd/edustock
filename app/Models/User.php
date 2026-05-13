@@ -131,6 +131,8 @@ class User extends Authenticatable
 
     public function requiresMfa(): bool
     {
-        return $this->mfa_enabled || $this->hasRole(Role::ADMIN);
+        $globalMfa = app(\App\Services\SettingsService::class)->boolean('security', 'mfa_enforced', false);
+
+        return $globalMfa || $this->mfa_enabled || $this->hasRole(Role::ADMIN);
     }
 }

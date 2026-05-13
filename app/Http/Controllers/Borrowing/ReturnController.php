@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Borrowing;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Borrowing\StoreReturnRecordRequest;
+use App\Models\AuditLog;
 use App\Models\BorrowRequest;
 use App\Models\BorrowRequestItem;
 use App\Models\ReturnRecord;
@@ -67,6 +68,9 @@ class ReturnController extends Controller
         abort_unless($request->user()?->can('view', $returnRecord), 403);
         $returnRecord->load(['receiver', 'borrowRequestItem.item', 'borrowRequestItem.borrowRequest.borrower']);
 
-        return view('returns.show', ['returnRecord' => $returnRecord]);
+        return view('returns.show', [
+            'returnRecord' => $returnRecord,
+            'auditLogs' => AuditLog::where('auditable_type', ReturnRecord::class)->where('auditable_id', $returnRecord->id)->with('user')->latest()->limit(10)->get(),
+        ]);
     }
 }

@@ -19,8 +19,11 @@
         </div>
     </x-slot>
 
-    <form method="GET" class="mb-4 grid gap-3 rounded-lg border border-slate-200 bg-white p-4 md:grid-cols-4">
+    <form method="GET" class="mb-4 grid gap-3 rounded-lg border border-slate-200 bg-white p-4 md:grid-cols-4" data-enhanced-form>
         <x-text-input name="search" value="{{ request('search') }}" placeholder="Search inventory" />
+        <x-text-input name="asset_code_search" value="{{ request('asset_code_search') }}" placeholder="Asset code only" />
+        <x-text-input name="name_search" value="{{ request('name_search') }}" placeholder="Item name only" />
+        <x-text-input name="serial_search" value="{{ request('serial_search') }}" placeholder="Serial only" />
         <select name="category_id" class="rounded-md border-slate-300 text-sm">
             <option value="">All categories</option>
             @foreach ($categories as $category)
@@ -69,13 +72,20 @@
                         <option value="{{ $status }}">{{ str_replace('_', ' ', ucfirst($status)) }}</option>
                     @endforeach
                 </select>
-                <button class="rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white" onclick="return confirm('Apply bulk action to selected items? This may affect images, stock movement history, and borrowing lines.')">Apply</button>
-                <button type="button" data-toggle-columns class="rounded-md border border-slate-200 px-3 py-2 text-sm text-slate-700">Columns</button>
+                <button type="button" data-open-bulk-modal x-data x-on:click="$dispatch('open-modal', 'bulk-items')" class="rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white">Apply</button>
+                <details class="relative">
+                    <summary class="cursor-pointer rounded-md border border-slate-200 px-3 py-2 text-sm text-slate-700">Columns</summary>
+                    <div class="absolute right-0 z-10 mt-2 w-60 rounded-md border border-slate-200 bg-white p-3 shadow-lg">
+                        @foreach (['asset_code' => 'Asset Code', 'name' => 'Name', 'category' => 'Category', 'location' => 'Location', 'quantity_available' => 'Quantity', 'condition_status' => 'Condition', 'availability_status' => 'Availability', 'created_at' => 'Created'] as $column => $label)
+                            <label class="flex items-center gap-2 py-1 text-sm"><input type="checkbox" data-column-toggle="{{ $column }}" checked class="rounded border-slate-300 text-emerald-600"> {{ $label }}</label>
+                        @endforeach
+                    </div>
+                </details>
             </div>
         @endif
 
         <div class="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-            <table class="min-w-full divide-y divide-slate-200 text-sm" data-inventory-table>
+            <table class="min-w-full divide-y divide-slate-200 text-sm" data-inventory-table data-column-table="inventory">
                 <thead class="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500">
                     <tr>
                         <th class="px-4 py-3"><input type="checkbox" data-check-all class="rounded border-slate-300 text-emerald-700"></th>
@@ -114,6 +124,20 @@
         </div>
     </form>
 
+    <x-confirm-modal name="bulk-items" title="Apply bulk inventory action" description="Review the selected count and add your current password for soft deletes.">
+        <div class="space-y-4 text-left">
+            <div class="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                Selected items: <span data-bulk-selected-count>0</span>. Bulk soft delete preserves item history but hides selected records from active lists.
+            </div>
+            <label class="block text-sm font-medium text-slate-700">
+                Current password for soft delete
+                <input type="password" name="current_password" form="bulk-form" autocomplete="current-password" class="mt-1 w-full rounded-md border-slate-300 text-sm shadow-sm focus:border-emerald-500 focus:ring-emerald-500">
+            </label>
+            <x-input-error :messages="$errors->get('current_password')" />
+            <x-primary-button type="submit" form="bulk-form">Apply action</x-primary-button>
+        </div>
+    </x-confirm-modal>
+
     <div class="mt-4">{{ $items->links() }}</div>
 
     <script>
@@ -123,12 +147,22 @@
             const key = 'edustock.inventory.columns';
             const hidden = new Set(JSON.parse(localStorage.getItem(key) || '[]'));
             const apply = () => document.querySelectorAll('[data-column]').forEach(cell => cell.classList.toggle('hidden', hidden.has(cell.dataset.column)));
-            document.querySelector('[data-toggle-columns]')?.addEventListener('click', () => {
-                const column = prompt('Type a column key to toggle: asset_code, name, category, location, quantity_available, condition_status, availability_status, created_at');
-                if (!column) return;
-                hidden.has(column) ? hidden.delete(column) : hidden.add(column);
+            document.querySelectorAll('[data-column-toggle]').forEach(toggle => {
+                toggle.checked = !hidden.has(toggle.dataset.columnToggle);
+                toggle.addEventListener('change', () => {
+                    toggle.checked ? hidden.delete(toggle.dataset.columnToggle) : hidden.add(toggle.dataset.columnToggle);
+                    localStorage.setItem(key, JSON.stringify([...hidden]));
+                    apply();
+                });
+            });
+            const updateSelected = () => {
+                const count = document.querySelectorAll('input[name="item_ids[]"]:checked').length;
+                document.querySelectorAll('[data-bulk-selected-count]').forEach(node => node.textContent = count);
+            };
+            document.querySelectorAll('input[name="item_ids[]"], [data-check-all]').forEach(node => node.addEventListener('change', updateSelected));
+            document.querySelector('[data-open-bulk-modal]')?.addEventListener('click', () => {
+                updateSelected();
                 localStorage.setItem(key, JSON.stringify([...hidden]));
-                apply();
             });
             apply();
         })();

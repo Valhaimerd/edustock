@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ProfileTest extends TestCase
@@ -95,5 +97,45 @@ class ProfileTest extends TestCase
             ->assertRedirect('/profile');
 
         $this->assertNotNull($user->fresh());
+    }
+
+    public function test_profile_avatar_upload_validation_accepts_safe_images_and_rejects_bad_files(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create();
+
+        $this->withSession(['mfa_verified' => true])
+            ->actingAs($user)
+            ->patch('/profile', [
+                'name' => $user->name,
+                'email' => $user->email,
+                'avatar' => UploadedFile::fake()->image('avatar.png', 100, 100),
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/profile');
+
+        $avatarPath = $user->fresh()->avatar_path;
+        $this->assertNotNull($avatarPath);
+        $this->assertStringStartsWith('avatars/', $avatarPath);
+        $this->assertFalse(str_ends_with($avatarPath, '.php'));
+        Storage::disk('public')->assertExists($avatarPath);
+
+        $this->withSession(['mfa_verified' => true])
+            ->actingAs($user)
+            ->patch('/profile', [
+                'name' => $user->name,
+                'email' => $user->email,
+                'avatar' => UploadedFile::fake()->create('avatar.php', 4, 'application/x-php'),
+            ])
+            ->assertSessionHasErrors('avatar');
+
+        $this->withSession(['mfa_verified' => true])
+            ->actingAs($user)
+            ->patch('/profile', [
+                'name' => $user->name,
+                'email' => $user->email,
+                'avatar' => UploadedFile::fake()->image('huge-avatar.jpg')->size(3072),
+            ])
+            ->assertSessionHasErrors('avatar');
     }
 }

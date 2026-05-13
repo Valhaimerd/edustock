@@ -7,7 +7,7 @@ use Illuminate\Console\Command;
 
 class RunBackup extends Command
 {
-    protected $signature = 'edustock:backup {type : database, files, full, or verify}';
+    protected $signature = 'edustock:backup {type : database, files, full, or verify} {--notify : Keep compatibility with demo scripts; backup emails are already sent when configured}';
 
     protected $description = 'Run or verify EduStock backups.';
 
@@ -44,6 +44,9 @@ class RunBackup extends Command
 
         $record = $backupService->create($type, null, 'command');
         $this->info("Backup #{$record->id} {$record->backup_type} {$record->status}.");
+        if ($this->option('notify')) {
+            $this->line('Notification flag accepted. Configured backup notifications are handled by the backup service.');
+        }
 
         if ($record->error_message) {
             $this->warn($record->error_message);

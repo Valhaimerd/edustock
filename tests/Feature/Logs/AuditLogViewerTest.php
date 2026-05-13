@@ -57,6 +57,12 @@ class AuditLogViewerTest extends TestCase
             ->assertSee('suspicious_activity');
 
         $this->actingAsReady($this->admin)
+            ->get(route('admin.audit-logs.index', ['suspicious' => 1]))
+            ->assertOk()
+            ->assertSee('Suspicious activity filter active')
+            ->assertSee('suspicious_activity');
+
+        $this->actingAsReady($this->admin)
             ->get(route('admin.audit-logs.show', $log))
             ->assertOk()
             ->assertSee('Old values')

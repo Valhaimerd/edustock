@@ -19,7 +19,7 @@
         $api = $settings['api'] ?? [];
     @endphp
 
-    <form method="POST" action="{{ route('settings.update') }}" enctype="multipart/form-data" class="space-y-6">
+    <form method="POST" action="{{ route('settings.update') }}" enctype="multipart/form-data" class="space-y-6" data-enhanced-form data-unsaved-check>
         @csrf
         @method('PATCH')
 
@@ -90,7 +90,22 @@
 
         <section class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
             <h2 class="text-base font-semibold text-slate-950">Backup</h2>
-            <div class="mt-4 grid gap-4 md:grid-cols-4">
+            <div class="mt-4 grid gap-4 md:grid-cols-3">
+                <div>
+                    <label class="text-sm font-medium text-slate-700">Database schedule</label>
+                    <input name="backup[database_schedule]" value="{{ old('backup.database_schedule', $backup['database_schedule'] ?? 'weekly_2am') }}" class="mt-1 w-full rounded-md border-slate-300 text-sm">
+                    <p class="mt-1 text-xs text-slate-500">Demo default: weekly Monday at 2:00 AM.</p>
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-slate-700">File backup schedule</label>
+                    <input name="backup[files_schedule]" value="{{ old('backup.files_schedule', $backup['files_schedule'] ?? 'weekly_sunday_2am') }}" class="mt-1 w-full rounded-md border-slate-300 text-sm">
+                    <p class="mt-1 text-xs text-slate-500">Demo default: weekly Sunday at 2:00 AM.</p>
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-slate-700">Full backup schedule</label>
+                    <input name="backup[full_schedule]" value="{{ old('backup.full_schedule', $backup['full_schedule'] ?? 'monthly_first_day_2am') }}" class="mt-1 w-full rounded-md border-slate-300 text-sm">
+                    <p class="mt-1 text-xs text-slate-500">Demo default: monthly on day 1 at 2:00 AM.</p>
+                </div>
                 <div>
                     <label class="text-sm font-medium text-slate-700">Retention days</label>
                     <input name="backup[retention_days]" type="number" value="{{ old('backup.retention_days', $backup['retention_days'] ?? 30) }}" class="mt-1 w-full rounded-md border-slate-300 text-sm">
@@ -104,11 +119,24 @@
                     <input name="backup[destination]" value="{{ old('backup.destination', $backup['destination'] ?? 'local protected storage') }}" class="mt-1 w-full rounded-md border-slate-300 text-sm">
                 </div>
                 <div>
+                    <label class="text-sm font-medium text-slate-700">Destination status</label>
+                    <select name="backup[destination_status]" class="mt-1 w-full rounded-md border-slate-300 text-sm">
+                        @foreach ([
+                            'local' => 'Local protected storage',
+                            'email' => 'Email notification evidence',
+                            'cloud_configured_demo' => 'Cloud configured demo',
+                            'external_drive_demo' => 'External drive demo',
+                        ] as $value => $label)
+                            <option value="{{ $value }}" @selected(old('backup.destination_status', $backup['destination_status'] ?? 'local') === $value)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
                     <label class="text-sm font-medium text-slate-700">Cloud/external placeholder</label>
                     <input name="backup[external_destination]" value="{{ old('backup.external_destination', $backup['external_destination'] ?? 'simulated/configured disk') }}" class="mt-1 w-full rounded-md border-slate-300 text-sm">
                 </div>
             </div>
-            <p class="mt-3 text-sm text-slate-600">Schedules: database weekly at 2:00 AM, uploads weekly Sundays at 2:00 AM, full system monthly.</p>
+            <p class="mt-3 text-sm text-slate-600">Schedule controls are saved for defense evidence. Laravel scheduler entries remain in code and should be verified with <span class="font-mono">php artisan schedule:list</span> or <span class="font-mono">php artisan schedule:run</span>.</p>
         </section>
 
         <section class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">

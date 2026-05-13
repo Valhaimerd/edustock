@@ -14,6 +14,7 @@ use App\Models\Role;
 use App\Models\Setting;
 use App\Models\StockMovement;
 use App\Models\User;
+use App\Models\UserSession;
 use Carbon\CarbonInterface;
 use Carbon\CarbonPeriod;
 use Illuminate\Database\Eloquent\Builder;
@@ -124,6 +125,9 @@ class DashboardService
             $cards[] = $this->card('backup_status', 'Latest backup', $backup ? ucfirst($backup->status) : 'None', $backup?->status === BackupRecord::STATUS_SUCCESS ? 'success' : 'warning', Route::has('settings.index') ? route('settings.index') : null);
             $cards[] = $this->card('storage_usage', 'Storage usage', $this->storageUsage()['usage_percent'].'%', 'info', Route::has('settings.index') ? route('settings.index') : null);
             $cards[] = $this->card('error_count', 'Open errors', ErrorLog::whereNull('resolved_at')->whereBetween('created_at', [$start, $end])->count(), 'danger', Route::has('admin.error-logs.index') ? route('admin.error-logs.index') : null);
+            $cards[] = $this->card('active_now', 'Active now', $this->activeNow(), 'success', Route::has('admin.users.index') ? route('admin.users.index') : null);
+            $cards[] = $this->card('failed_actions', 'Failed actions', AuditLog::whereIn('severity', [AuditLog::SEVERITY_WARNING, AuditLog::SEVERITY_CRITICAL])->whereBetween('created_at', [$start, $end])->count(), 'warning', Route::has('admin.audit-logs.index') ? route('admin.audit-logs.index') : null);
+            $cards[] = $this->card('suspicious_activity', 'Suspicious activity', $this->suspiciousQuery($start, $end)->count(), 'danger', Route::has('admin.audit-logs.index') ? route('admin.audit-logs.index', ['suspicious' => 1]) : null);
         }
 
         return $cards;
@@ -224,6 +228,9 @@ class DashboardService
             ] : ['status' => 'none', 'label' => 'No backup yet', 'time' => null],
             'failed_jobs' => Schema::hasTable('failed_jobs') ? DB::table('failed_jobs')->count() : 0,
             'error_count' => ErrorLog::whereNull('resolved_at')->whereBetween('created_at', [$start, $end])->count(),
+            'active_now' => $this->activeNow(),
+            'page_load_estimate_ms' => $this->pageLoadEstimate($start, $end),
+            'suspicious_activity' => $this->suspiciousQuery($start, $end)->count(),
         ];
     }
 
@@ -325,5 +332,38 @@ class DashboardService
             'usage_percent' => min(100, round(($bytes / $limitBytes) * 100, 2)),
             'threshold_percent' => $threshold,
         ];
+    }
+
+    private function activeNow(): int
+    {
+        return UserSession::whereNull('force_logged_out_at')
+            ->where('last_activity_at', '>=', now()->subMinutes(5))
+            ->distinct('user_id')
+            ->count('user_id');
+    }
+
+    private function pageLoadEstimate(CarbonInterface $start, CarbonInterface $end): int
+    {
+        $activity = AuditLog::whereBetween('created_at', [$start, $end])->count();
+
+        return min(999, 120 + (int) ceil($activity / 25));
+    }
+
+    private function suspiciousQuery(CarbonInterface $start, CarbonInterface $end): Builder
+    {
+        return AuditLog::query()
+            ->whereBetween('created_at', [$start, $end])
+            ->where(function (Builder $query) {
+                $query->whereIn('severity', [AuditLog::SEVERITY_WARNING, AuditLog::SEVERITY_CRITICAL])
+                    ->orWhereIn('action', [
+                        'login_failed',
+                        'account_locked',
+                        'access_denied',
+                        'backup_failed',
+                        'storage_warning',
+                        'critical_alert_sent',
+                        'alert_test_email_sent',
+                    ]);
+            });
     }
 }

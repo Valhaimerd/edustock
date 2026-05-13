@@ -34,11 +34,7 @@
             <p class="mt-4 text-sm text-slate-600">{{ $item->description }}</p>
 
             @can('delete', $item)
-                <form method="POST" action="{{ route('inventory.items.destroy', $item) }}" class="mt-6" onsubmit="return confirm('Move this item to trash? Related images: {{ $impact['images'] }}, stock movements: {{ $impact['stock_movements'] }}, borrowing lines: {{ $impact['borrowing_lines'] }}.')">
-                    @csrf
-                    @method('DELETE')
-                    <button class="rounded-md border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50">Soft delete item</button>
-                </form>
+                <button type="button" x-data x-on:click="$dispatch('open-modal', 'delete-item')" class="mt-6 rounded-md border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50">Soft delete item</button>
             @endcan
         </section>
 
@@ -83,4 +79,25 @@
             </table>
         </div>
     </section>
+
+    <x-audit-trail-panel :logs="$auditLogs" class="mt-6" />
+
+    @can('delete', $item)
+        <x-confirm-modal name="delete-item" title="Soft delete item" description="This moves the item to trash and preserves history. Confirm the affected records before continuing.">
+            <form method="POST" action="{{ route('inventory.items.destroy', $item) }}" class="space-y-4 text-left">
+                @csrf
+                @method('DELETE')
+                <div class="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                    <div class="font-semibold">{{ $item->asset_code }} - {{ $item->name }}</div>
+                    <div class="mt-1">Related images: {{ $impact['images'] }} / stock movements: {{ $impact['stock_movements'] }} / borrowing lines: {{ $impact['borrowing_lines'] }}</div>
+                </div>
+                <label class="block text-sm font-medium text-slate-700">
+                    Current password
+                    <input type="password" name="current_password" required autocomplete="current-password" class="mt-1 w-full rounded-md border-slate-300 text-sm shadow-sm focus:border-emerald-500 focus:ring-emerald-500">
+                </label>
+                <x-input-error :messages="$errors->get('current_password')" />
+                <x-danger-button>Soft delete</x-danger-button>
+            </form>
+        </x-confirm-modal>
+    @endcan
 </x-app-layout>

@@ -32,6 +32,43 @@
         @endforeach
     </div>
 
+    @php $backupSettings = $backupSettings ?? []; @endphp
+    <section class="mt-6 rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+            <div>
+                <h2 class="text-base font-semibold text-slate-950">Schedule And Destination Evidence</h2>
+                <p class="mt-1 text-sm text-slate-600">Configured for demo screenshots; real execution is handled by Laravel scheduler and backup commands.</p>
+            </div>
+            <a href="{{ route('settings.index') }}" class="rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Edit backup settings</a>
+        </div>
+        <dl class="mt-4 grid gap-3 md:grid-cols-3">
+            <div class="rounded-md border border-slate-200 p-3">
+                <dt class="text-xs font-semibold uppercase text-slate-500">Database</dt>
+                <dd class="mt-1 text-sm font-semibold text-slate-900">{{ $backupSettings['database_schedule'] ?? 'weekly_2am' }}</dd>
+            </div>
+            <div class="rounded-md border border-slate-200 p-3">
+                <dt class="text-xs font-semibold uppercase text-slate-500">Files</dt>
+                <dd class="mt-1 text-sm font-semibold text-slate-900">{{ $backupSettings['files_schedule'] ?? 'weekly_sunday_2am' }}</dd>
+            </div>
+            <div class="rounded-md border border-slate-200 p-3">
+                <dt class="text-xs font-semibold uppercase text-slate-500">Full system</dt>
+                <dd class="mt-1 text-sm font-semibold text-slate-900">{{ $backupSettings['full_schedule'] ?? 'monthly_first_day_2am' }}</dd>
+            </div>
+            <div class="rounded-md border border-slate-200 p-3">
+                <dt class="text-xs font-semibold uppercase text-slate-500">Recipient</dt>
+                <dd class="mt-1 text-sm font-semibold text-slate-900">{{ $backupSettings['recipient_email'] ?? 'not configured' }}</dd>
+            </div>
+            <div class="rounded-md border border-slate-200 p-3">
+                <dt class="text-xs font-semibold uppercase text-slate-500">Retention</dt>
+                <dd class="mt-1 text-sm font-semibold text-slate-900">{{ $backupSettings['retention_days'] ?? 30 }} days</dd>
+            </div>
+            <div class="rounded-md border border-slate-200 p-3">
+                <dt class="text-xs font-semibold uppercase text-slate-500">Destination status</dt>
+                <dd class="mt-1 text-sm font-semibold text-slate-900">{{ str_replace('_', ' ', $backupSettings['destination_status'] ?? 'local') }}</dd>
+            </div>
+        </dl>
+    </section>
+
     <div class="mt-6 rounded-lg border border-slate-200 bg-white shadow-sm">
         <div class="border-b border-slate-200 px-5 py-4">
             <h2 class="text-base font-semibold text-slate-950">Backup History</h2>

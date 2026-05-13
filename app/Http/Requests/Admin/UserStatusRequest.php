@@ -16,6 +16,7 @@ class UserStatusRequest extends FormRequest
     {
         return [
             'status' => ['required', Rule::in(['active', 'inactive', 'suspended', 'locked'])],
+            'current_password' => ['required', 'string'],
         ];
     }
 }

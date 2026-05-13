@@ -107,7 +107,6 @@
                 <h2 class="text-lg font-semibold text-slate-950">System health</h2>
                 <dl data-dashboard-health class="mt-4 grid gap-3 sm:grid-cols-2">
                     @foreach (($payload['health'] ?? []) as $key => $value)
-                        @continue($key === 'generation_ms')
                         <div class="rounded-md border border-slate-200 p-3">
                             <dt class="text-xs font-semibold uppercase text-slate-500">{{ str_replace('_', ' ', $key) }}</dt>
                             <dd class="mt-1 text-sm font-semibold text-slate-900">

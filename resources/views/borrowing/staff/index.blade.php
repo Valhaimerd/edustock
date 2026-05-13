@@ -6,8 +6,11 @@
         </div>
     </x-slot>
 
-    <form method="GET" class="mb-4 grid gap-3 rounded-lg border border-slate-200 bg-white p-4 md:grid-cols-4">
+    <form method="GET" class="mb-4 grid gap-3 rounded-lg border border-slate-200 bg-white p-4 md:grid-cols-4" data-enhanced-form>
         <x-text-input name="search" value="{{ request('search') }}" placeholder="Search borrower, item, request" />
+        <x-text-input name="request_search" value="{{ request('request_search') }}" placeholder="Request no only" />
+        <x-text-input name="borrower_search" value="{{ request('borrower_search') }}" placeholder="Borrower only" />
+        <x-text-input name="item_search" value="{{ request('item_search') }}" placeholder="Item only" />
         <select name="status" class="rounded-md border-slate-300 text-sm">
             <option value="">All statuses</option>
             @foreach ($statuses as $status)
@@ -38,19 +41,19 @@
     </form>
 
     <div class="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-        <table class="min-w-full divide-y divide-slate-200 text-sm">
+        <table class="min-w-full divide-y divide-slate-200 text-sm" data-column-table="borrowing">
             <thead class="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500">
-                <tr><th class="px-4 py-3">Request</th><th class="px-4 py-3">Borrower</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Items</th><th class="px-4 py-3">Due</th><th class="px-4 py-3 text-right">Action</th></tr>
+                <tr><th class="px-4 py-3" data-column="request">Request</th><th class="px-4 py-3" data-column="borrower">Borrower</th><th class="px-4 py-3" data-column="status">Status</th><th class="px-4 py-3" data-column="items">Items</th><th class="px-4 py-3" data-column="due">Due</th><th class="px-4 py-3 text-right">Action</th></tr>
             </thead>
             <tbody class="divide-y divide-slate-200">
                 @forelse ($borrowRequests as $borrowRequest)
                     @php $tone = match ($borrowRequest->status) { 'approved', 'returned' => 'success', 'pending', 'released', 'partially_returned' => 'warning', 'rejected', 'cancelled', 'damaged', 'lost', 'overdue' => 'danger', default => 'neutral' }; @endphp
                     <tr>
-                        <td class="px-4 py-3 font-medium text-slate-900">{{ $borrowRequest->request_no }}</td>
-                        <td class="px-4 py-3">{{ $borrowRequest->borrower?->name }}</td>
-                        <td class="px-4 py-3"><x-status-badge :label="str_replace('_', ' ', ucfirst($borrowRequest->status))" :tone="$tone" /></td>
-                        <td class="px-4 py-3">{{ $borrowRequest->items->count() }}</td>
-                        <td class="px-4 py-3">{{ $borrowRequest->due_date->format('Y-m-d') }}</td>
+                        <td class="px-4 py-3 font-medium text-slate-900" data-column="request">{{ $borrowRequest->request_no }}</td>
+                        <td class="px-4 py-3" data-column="borrower">{{ $borrowRequest->borrower?->name }}</td>
+                        <td class="px-4 py-3" data-column="status"><x-status-badge :label="str_replace('_', ' ', ucfirst($borrowRequest->status))" :tone="$tone" /></td>
+                        <td class="px-4 py-3" data-column="items">{{ $borrowRequest->items->count() }}</td>
+                        <td class="px-4 py-3" data-column="due">{{ $borrowRequest->due_date->format('Y-m-d') }}</td>
                         <td class="px-4 py-3 text-right"><a href="{{ route('staff.borrow-requests.show', $borrowRequest) }}" class="font-medium text-emerald-700">Review</a></td>
                     </tr>
                 @empty
